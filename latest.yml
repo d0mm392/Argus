@@ -1,22 +1,18 @@
-version: 0.61.1
+version: 0.61.2
 files:
-  - url: Argus-Setup-0.61.1.exe
-    sha512: wYbGRtdTWBSA3CWNtvHLuk84tERYlclvZNs3DkzG8VU9S0dTrO89wnGComWkKNu5xhFCj03uCkRg9ctRMpH8yg==
-    size: 98465156
-path: Argus-Setup-0.61.1.exe
-sha512: wYbGRtdTWBSA3CWNtvHLuk84tERYlclvZNs3DkzG8VU9S0dTrO89wnGComWkKNu5xhFCj03uCkRg9ctRMpH8yg==
-releaseDate: '2026-12-22T18:05:35.349Z'
-releaseName: "Argus 0.61.1 – Feinschliff"
+  - url: Argus-Setup-0.61.2.exe
+    sha512: zulIYw3KWyh5Rj0YMAmwDVLb5cGvzZ6PGla292IE0d73yeAIqfFXUzoYcZZ8acQcie+jmIC/bqM7SdQ9Zz20Jg==
+    size: 98465377
+path: Argus-Setup-0.61.2.exe
+sha512: zulIYw3KWyh5Rj0YMAmwDVLb5cGvzZ6PGla292IE0d73yeAIqfFXUzoYcZZ8acQcie+jmIC/bqM7SdQ9Zz20Jg==
+releaseDate: '2026-12-22T19:21:20.644Z'
+releaseName: "Argus 0.61.2 – Freundeslisten und Links"
 releaseNotes: |
-  # Argus 0.61.1 – Feinschliff
+  # Argus 0.61.2 – Freundeslisten und Links
   
-  - Einstellungen füllen jetzt das ganze Argus-Fenster. Die Abschnitte stehen als Karten in bis zu drei Spalten nebeneinander und werden nicht mehr zerteilt.
-  - Rechtsklick-Menüs ausgedünnt: Kugel nur noch Form, Farbe (die vier Farbwelten), Glühen, Drehtempo und 2D. Fenster nur noch Design, Hintergrund und Ausblenden. Auf freier Fläche fallen Mini-Widget, Darstellung im Hintergrund, Profil laden, Skin, Nach Updates suchen und Spenden weg. Tray-Menü ohne Größe, Ecke und Konfigurationsdatei.
-  - Rechtsklick-Menü mit sauber runden Ecken: der abgeschnittene Außenschatten wirkte eckig.
-  - Uhr und andere Fenster lassen sich deutlich kleiner ziehen (Mindestgröße 80 × 32 px statt 12 % der Fensterbreite).
-  - YouTube ohne Rahmen und ohne Fläche dahinter, die Steuerleiste erscheint beim Darüberfahren.
-  - Smart Home (ioBroker) abgeschaltet und ausgeblendet.
-  - Kopfzeile zeigt nur noch ARGUS und die Version, ohne „Demo-Modus“. Die Wortmarke lebt: ein Lichtstreif in der Akzentfarbe läuft langsam durch, dazu leises Atmen. Aus bei Sparoptik oder „Animationen reduzieren“.
-  - Die gelbe Hinweiszeile unten ist weg.
-  - Steam: Der Link zum API-Schlüssel öffnet direkt den Browser.
-  - Discord: „Abbrechen“, Hilfe und „Online-Freunde zusätzlich anzeigen“ stehen jetzt auch in der einfachen Ansicht.
+  - Rechtsklick: „Steam-Liste“ und „Discord-Liste“ stehen direkt im Menü (auch beim Rechtsklick auf die Liste selbst) und schalten die Liste an und aus. Der Abschnitt „Freundesliste“ ist aus den Einstellungen raus.
+  - Freundesliste: Unter den Namen stehen keine Hinweise mehr („Du“, „Klick: Chat in Discord“). Die Ecken-Markierungen sind weg, Größe ziehen an der Ecke geht weiter.
+  - Discord: Der Knopf „Mit Discord verbinden“ verschwindet, solange du verbunden bist. Gesperrte Knöpfe sind sichtbar blass. Das Discord-Overlay ist raus.
+  - Links direkt in den Einstellungen: Steam-API-Schlüssel („kostenlos holen“) und eigener Discord-Bot („Bot anlegen“) öffnen den Browser.
+  - Wortmarke ARGUS: kein Pulsieren mehr, nur noch ein sehr langsamer, weicher Lichtverlauf.
+  - Diagnose: Jeder Discord-Schritt landet in der Blackbox.
