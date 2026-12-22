@@ -5,7 +5,7 @@
  const show=state=>{
   dcSocial=state&&typeof state.status==="string"?state:{available:false,status:"disconnected",account:null,friends:[],error:"runtime-unavailable"};
   const connected=dcSocial.status==="connected",pending=["authorizing","connecting","disconnecting"].includes(dcSocial.status);
-  $("dcSocialConnect").disabled=connected||pending||!dcSocial.available;
+  $("dcSocialConnect").disabled=connected||pending||!dcSocial.available;$("dcSocialConnect").hidden=connected; // verbunden: kein toter Knopf mehr, nur „trennen“
   $("dcSocialCancel").hidden=!["authorizing","connecting"].includes(dcSocial.status);
   $("dcSocialDisconnect").disabled=dcSocial.status==="disconnecting"||!(connected||dcSocial.status==="error");
   $("setDcOnline").disabled=$("setDcMarked").disabled=!connected;

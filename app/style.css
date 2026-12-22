@@ -1153,3 +1153,4 @@ body.slim .brand b { background: linear-gradient(100deg, var(--ink) 0%, var(--in
 body.slim.eco-calm .brand b, body.slim.reduce-animations .brand b { animation: none; }
 @media (prefers-reduced-motion: reduce) { body.slim .brand b { animation: none; } }
 body.slim #notice { display: none !important; } /* 0.61.1: keine gelbe Hinweiszeile mehr */
+body.slim .set-sec button.btn:disabled { opacity: .45; cursor: default; }
