@@ -1,30 +1,22 @@
-version: 0.61.0
+version: 0.61.1
 files:
-  - url: Argus-Setup-0.61.0.exe
-    sha512: flwLsUIpMlYvIsf9NE0wfebbDM6o0EWxh5A6EbzBrzksLakpe9qpaOX7rHziZyiR/XkZKsZzgzBZG4JZ5X3rXQ==
-    size: 98464048
-path: Argus-Setup-0.61.0.exe
-sha512: flwLsUIpMlYvIsf9NE0wfebbDM6o0EWxh5A6EbzBrzksLakpe9qpaOX7rHziZyiR/XkZKsZzgzBZG4JZ5X3rXQ==
-releaseDate: '2026-12-22T17:43:05.651Z'
-releaseName: "Argus 0.61.0 – Schlank"
+  - url: Argus-Setup-0.61.1.exe
+    sha512: wYbGRtdTWBSA3CWNtvHLuk84tERYlclvZNs3DkzG8VU9S0dTrO89wnGComWkKNu5xhFCj03uCkRg9ctRMpH8yg==
+    size: 98465156
+path: Argus-Setup-0.61.1.exe
+sha512: wYbGRtdTWBSA3CWNtvHLuk84tERYlclvZNs3DkzG8VU9S0dTrO89wnGComWkKNu5xhFCj03uCkRg9ctRMpH8yg==
+releaseDate: '2026-12-22T18:05:35.349Z'
+releaseName: "Argus 0.61.1 – Feinschliff"
 releaseNotes: |
-  # Argus 0.61.0 – Schlank
+  # Argus 0.61.1 – Feinschliff
   
-  **Abgeschaltet und überall ausgeblendet**
-  - KI und Stimme: kein Eingabefeld, kein Chat, kein Mikrofon, kein Vorlesen, keine Statusanzeige, kein „Claude · Lokal“, kein Strata-Knopf. Die Stimme wird nicht mehr geladen, das Dateiverzeichnis aller Laufwerke wird nicht mehr gebaut.
-  - Mining, Gaming und Trading: keine Reiter, keine Fenster, keine Abfragen, keine Einstellungen.
-  - Fehlerberichte: keine Angebote nach Abstürzen und kein Abschnitt in den Einstellungen. Die Blackbox schreibt weiter still nur auf diesem PC mit, damit ein Absturz analysierbar bleibt.
-  - Das abgeschnittene Protokoll mit Uhrzeiten unter der Kugel war das KI-Protokoll und ist damit weg.
-  - Argus als Werkzeug in der Claude-Desktop-App bleibt eingetragen.
-  
-  **Weniger Auswahl**
-  - Designs: Klassisch, Klar, Glut, OLED-Schwarz. Ruhig und Graphit werden zu Klar, Mitternacht zu Klassisch.
-  - Kugelformen: Kugel, Würfel, Kristall, Galaxie. Andere gespeicherte Formen werden zur Kugel.
-  - Farbwelten: Cyber, Lava, Wald, Gold.
-  
-  **Einstellungen aufgeräumt**
-  - Nur noch vier Reiter: Allgemein, Aussehen, Dienste, System.
-  - Jeder Abschnitt ist eine ruhige Karte mit dem Titel klein darüber, Zeilen durch feine Linien getrennt, mittig mit fester Breite.
-  - Die Einrichtung für neue Nutzer fragt nicht mehr nach KI, Mining, Stimme und Fehlerberichten.
-  
-  Der Code der abgeschalteten Teile bleibt im Projekt (SLIM in main.js, body.slim in index.html) und lässt sich jederzeit zurückholen.
+  - Einstellungen füllen jetzt das ganze Argus-Fenster. Die Abschnitte stehen als Karten in bis zu drei Spalten nebeneinander und werden nicht mehr zerteilt.
+  - Rechtsklick-Menüs ausgedünnt: Kugel nur noch Form, Farbe (die vier Farbwelten), Glühen, Drehtempo und 2D. Fenster nur noch Design, Hintergrund und Ausblenden. Auf freier Fläche fallen Mini-Widget, Darstellung im Hintergrund, Profil laden, Skin, Nach Updates suchen und Spenden weg. Tray-Menü ohne Größe, Ecke und Konfigurationsdatei.
+  - Rechtsklick-Menü mit sauber runden Ecken: der abgeschnittene Außenschatten wirkte eckig.
+  - Uhr und andere Fenster lassen sich deutlich kleiner ziehen (Mindestgröße 80 × 32 px statt 12 % der Fensterbreite).
+  - YouTube ohne Rahmen und ohne Fläche dahinter, die Steuerleiste erscheint beim Darüberfahren.
+  - Smart Home (ioBroker) abgeschaltet und ausgeblendet.
+  - Kopfzeile zeigt nur noch ARGUS und die Version, ohne „Demo-Modus“. Die Wortmarke lebt: ein Lichtstreif in der Akzentfarbe läuft langsam durch, dazu leises Atmen. Aus bei Sparoptik oder „Animationen reduzieren“.
+  - Die gelbe Hinweiszeile unten ist weg.
+  - Steam: Der Link zum API-Schlüssel öffnet direkt den Browser.
+  - Discord: „Abbrechen“, Hilfe und „Online-Freunde zusätzlich anzeigen“ stehen jetzt auch in der einfachen Ansicht.
