@@ -7,7 +7,7 @@ async function run() {
   window.setSize(1280, 820); await wait(100);
   await evaluate('document.body.classList.add("expanded");document.getElementById("settings").hidden=false;document.querySelector(\'#setTabs [data-tab="Aussehen"]\').click();true');
   const keys = await evaluate('[...document.querySelectorAll("#designPick button")].map(b=>b.dataset.d)');
-  assert.deepEqual(keys, ["klassisch", "ruhig", "klar", "glut", "graphit", "mitternacht", "oled"]);
+  assert.deepEqual(keys, ["klassisch", "klar", "glut", "oled"]); // 0.61.0: höchstens vier
   const seen = new Set();
   for (const k of keys) {
     await evaluate(`document.querySelector('#designPick [data-d="${k}"]').click();true`); await wait(150);
@@ -19,7 +19,12 @@ async function run() {
     seen.add(st.bg + "|" + st.accent);
     await screenshot("design-" + k);
   }
-  assert(seen.size >= 6, "Designs unterscheiden sich sichtbar: " + [...seen].join(" / "));
+  assert(seen.size >= 4, "Designs unterscheiden sich sichtbar: " + [...seen].join(" / "));
+  // höchstens vier Formen und vier Farbwelten
+  assert.equal(await evaluate('document.querySelectorAll("#shapePick button").length'), 4);
+  assert.equal(await evaluate('document.querySelectorAll("#palPick button").length'), 4);
+  // alte Design-Wahl wird abgebildet
+  await evaluate('window.designSet("mitternacht");true'); assert.equal(await evaluate('document.body.dataset.design'), "klassisch");
   // Fenster-Designs: neue Varianten wählbar
   const opts = await evaluate('[...document.querySelectorAll("#lookBox select")].map(s=>[s.dataset.id,[...s.options].map(o=>o.value)])');
   const has = Object.fromEntries(opts);
@@ -29,7 +34,7 @@ async function run() {
   await evaluate(`document.querySelector('#designPick [data-d="glut"]').click();window.setLook("clocks","karte");window.setLook("wx","karte");true`); await wait(200);
   await screenshot("looks-panel-glut");
   assert.deepEqual(errors, []);
-  console.log("PASS designs: 7 Gesamt-Designs schalten sichtbar um, 9 neue Fenster-Designs wählbar, keine Renderer-Fehler");
+  console.log("PASS designs: 4 Gesamt-Designs, 4 Formen, 4 Farbwelten, 9 neue Fenster-Designs wählbar, keine Renderer-Fehler");
   app.exit(0);
 }
 run().catch(error => { console.error(error.stack); app.exit(1); });

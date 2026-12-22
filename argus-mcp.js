@@ -55,7 +55,9 @@ async function callLocal(name, a = {}) {
   return null;
 }
 // Ohne laufenden Argus (Claude Desktop) gibt es nur die Werkzeuge, die direkt auf Dateien arbeiten
-const ALL = () => (PORT ? [...TOOLS, ...LOCAL_TOOLS] : LOCAL_TOOLS);
+// 0.61.0 schlank: ohne KI-System bietet der Server keine KI-Werkzeuge an (ARGUS_KI=1 holt sie zurück).
+const NO_AI = process.env.ARGUS_KI !== "1" ? new Set(["lokale_ki", "strata_fragen"]) : new Set();
+const ALL = () => (PORT ? [...TOOLS, ...LOCAL_TOOLS] : LOCAL_TOOLS).filter((t) => !NO_AI.has(t.name));
 
 function callArgus(tool, args) {
   return new Promise((resolve) => {
@@ -77,6 +79,7 @@ async function handle(m) {
     return send({ id: m.id, result: { protocolVersion: m.params?.protocolVersion || "2024-11-05", capabilities: { tools: {} }, serverInfo: { name: "argus", version: "1.0.0" } } });
   if (m.method === "tools/list") return send({ id: m.id, result: { tools: ALL() } });
   if (m.method === "tools/call") {
+    if (NO_AI.has(m.params?.name)) return send({ id: m.id, result: { content: [{ type: "text", text: "Die KI ist in dieser Argus-Version abgeschaltet." }], isError: true } });
     const r = (await callLocal(m.params?.name, m.params?.arguments)) || (PORT ? await callArgus(m.params?.name, m.params?.arguments) : { ok: false, text: "Dafür muss Argus laufen." });
     return send({ id: m.id, result: { content: [{ type: "text", text: r.text || "(leer)" }], isError: !r.ok } });
   }

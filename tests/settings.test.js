@@ -5,17 +5,19 @@ async function run() {
   const { window, errors, evaluate, evaluateWithValue, screenshot, profile, wait } = await setup();
   // Einfache Ansicht (Standard): sechs Reiter, nur das Wichtigste
   assert.deepEqual(await evaluate('[...document.querySelectorAll("#setTabs button")].map(b=>b.textContent)'),
-    ["Allgemein", "Aussehen", "KI und Stimme", "Dienste", "Mining", "System"]);
+    ["Allgemein", "Aussehen", "Dienste", "System"]); // 0.61.0: ohne KI und Mining
   await evaluate('document.getElementById("settings").hidden=false;true');
   const simple = await evaluate(`(() => { let n = 0; for (const t of document.querySelectorAll('#setTabs button')) { t.click(); n += [...document.querySelectorAll('.set-body > :not(h4):not(.tab-hidden)')].filter(e => e.offsetParent && e.querySelector('input,select,textarea,button,.design-pick') || e.matches('.design-pick,.pal-pick,.shape-pick,#lookBox')).length; } return n; })()`);
-  assert(simple > 30 && simple < 90, "einfache Ansicht: " + simple + " Zeilen");
+  assert(simple > 15 && simple < 60, "einfache Ansicht: " + simple + " Zeilen");
   await screenshot("settings-simple");
   await evaluate(`document.querySelector('#setTabs [data-tab="Aussehen"]').click();true`);
   await screenshot("settings-simple-aussehen");
   // Alle Einstellungen: neun Reiter wie bisher
   await evaluate(`(() => { const b = document.getElementById('setAllSettings'); b.checked = true; b.dispatchEvent(new Event('change')); return true; })()`);
   assert.deepEqual(await evaluate('[...document.querySelectorAll("#setTabs button")].map(b=>b.textContent)'),
-    ["Allgemein", "Seiten und Panel", "Kugel", "Aussehen", "KI und Stimme", "Freunde und Medien", "Mining", "Trading und Smart Home", "System"]);
+    ["Allgemein", "Seiten und Panel", "Kugel", "Aussehen", "Freunde und Medien", "Trading und Smart Home", "System"]);
+  // KI, Mining, Fehlerberichte gibt es auch unter „Alle“ nicht
+  assert.equal(await evaluate(`[...document.querySelectorAll('.set-body h4')].filter(h => ['KI', 'Mining', 'Fehlerberichte', 'Gaming-Seite'].includes(h.textContent) && !h.classList.contains('tab-hidden')).length`), 0);
   const inventory = await evaluate(`(() => {
     let section = '', category = ''; const controls = [];
     for (const child of document.querySelector('.set-body').children) {
@@ -44,7 +46,7 @@ async function run() {
   window.webContents.setZoomFactor(1.25); await wait(80); await screenshot("settings-zoom125");
   assert.equal(await evaluate('document.querySelector(".settings").scrollWidth <= document.querySelector(".settings").clientWidth + 1'), true);
   assert.deepEqual(errors, []);
-  console.log("PASS settings: simple view with six tabs, all view with nine categories, full control inventory, unique IDs, search, keyboard tabs/sections, 800px and 125% zoom, no renderer errors");
+  console.log("PASS settings: simple view with four tabs, all view with seven categories (no KI, Mining, crash reports), full control inventory, unique IDs, search, keyboard tabs/sections, 800px and 125% zoom, no renderer errors");
   app.exit(0);
 }
 run().catch(error => { console.error(error.stack); app.exit(1); });

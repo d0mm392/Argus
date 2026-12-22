@@ -254,8 +254,8 @@
     const body = document.querySelector(".set-body"), CAT = window.argusSettingsCategories, secs = [];
     let cur = null, sec = null;
     for (const el of [...body.children]) {
-      if (el.tagName === "H4") { cur = CAT.section(el.textContent, el.dataset.tab || cur); sec = { h: el, key: el.textContent, items: [], tab: cur, keep: false }; secs.push(sec); }
-      else if (sec) { sec.items.push(el); el._keep = CAT.kept(el); if (el._keep) sec.keep = true; }
+      if (el.tagName === "H4") { cur = CAT.section(el.textContent, el.dataset.tab || cur); sec = { h: el, key: el.textContent, items: [], tab: cur, keep: false, gone: CAT.goneSection(el.textContent, cur) }; secs.push(sec); }
+      else if (sec) { sec.items.push(el); el._gone = sec.gone || CAT.goneItem(el); el._keep = !el._gone && CAT.kept(el); if (el._keep) sec.keep = true; }
       el.dataset.in = cur || "Allgemein";
       if (el.classList.contains("set-note") && !el.id) { el.classList.add("clamp"); el.title = "Klick: ganzen Hinweis zeigen"; el.addEventListener("click", () => el.classList.toggle("open")); }
     }
@@ -272,17 +272,21 @@
     const render = () => {
       const s2 = q.trim().toLowerCase();
       for (const x of secs) {
-        const vis = x.items.map((el) => all || el._keep), show = all || x.keep;
+        const vis = x.items.map((el) => !el._gone && (all || el._keep)), show = !x.gone && (all || x.keep);
         const hHit = !!s2 && x.h.textContent.toLowerCase().includes(s2), hits = x.items.map((el, k) => vis[k] && (!s2 || hHit || (el.textContent + " " + (el.dataset.tip || "") + " " + (el.title || "")).toLowerCase().includes(s2)));
         const anyHit = show && (hHit || hits.some(Boolean)), inTab = show && (s2 ? anyHit : tabOf(x) === sel), op = s2 ? true : isOpen(x);
         x.h.classList.toggle("tab-hidden", !inTab); x.h.classList.toggle("closed", !op); x.h.setAttribute("aria-expanded", String(op));
         x.items.forEach((el, k) => el.classList.toggle("tab-hidden", !inTab || !op || !hits[k]));
+        // Gruppen-Karten: erste und letzte sichtbare Zeile eines Abschnitts bekommen die runden Ecken
+        const shown = x.items.filter((el) => !el.classList.contains("tab-hidden") && !el.hidden && getComputedStyle(el).display !== "none");
+        x.items.forEach((el) => el.classList.remove("g-first", "g-last"));
+        if (shown.length) { shown[0].classList.add("g-first"); shown[shown.length - 1].classList.add("g-last"); }
       }
       for (const b of $("setTabs").children) b.setAttribute("aria-selected", String(!s2 && b.dataset.tab === sel));
     };
     const show = (n) => { sel = n; q = ""; $("setFind").value = ""; try { localStorage.setItem("jarvisSetTab", n); } catch {} render(); body.scrollTop = 0; };
     const buildButtons = () => {
-      const o = ORDER(); names = [...new Set(secs.filter((x) => all || x.keep).map(tabOf))];
+      const o = ORDER(); names = [...new Set(secs.filter((x) => !x.gone && (all || x.keep)).map(tabOf))];
       names.sort((a, b) => (o.indexOf(a) + 1 || 99) - (o.indexOf(b) + 1 || 99));
       $("setTabs").replaceChildren(...names.map((n) => { const b = document.createElement("button"); b.type = "button"; b.role = "tab"; b.textContent = n; b.dataset.tab = n; b.addEventListener("click", () => show(n)); return b; }));
       if (!names.includes(sel)) sel = names.includes(CAT.minimalTab[sel]) ? CAT.minimalTab[sel] : names[0];

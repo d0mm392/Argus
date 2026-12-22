@@ -215,6 +215,7 @@ function loadConfig() {
   // 0.33.2: Update-Kanäle. des Nutzers bestehende Installation bleibt auf „test“ (bekommt jeden Bau), alle anderen auf „stabil“
   if (had && !("miningOn" in raw)) config.miningOn = !!(String(config.mineAddr || "").trim() || (config.foremanAccounts || []).length || config.foremanKey); // 0.35: Mining-Rubrik nur, wo schon ein Mining-Konto eingetragen ist (kein Mining-Popup mehr bei Leuten ohne Mining)
   if (had && !("updateChannel" in raw)) config.updateChannel = "stabil";
+  applySlim(config);
   if (/d0mm392\/jarvis\/updates/i.test(config.updateUrl || "")) config.updateUrl = ""; // 0.30: alte Repo-Adresse als eigene Update-Adresse → Standard (Argus, alt als Rückfall)
   if (!config.ytVo2) { config.ytVideoOnly = true; config.ytVo2 = true; } // 0.29.3: „Nur Video“ ist Standard (Nutzerwunsch: nur das Video sehen)
   if (!config.foremanAccounts.length && config.foremanClient && config.foremanKey) config.foremanAccounts = [{ name: "Farm 1", client: config.foremanClient, key: config.foremanKey }]; // Einzelkonto aus 0.28.1 übernehmen
@@ -252,6 +253,16 @@ function loadConfig() {
   Object.assign(config, require("./app/appearance").migrate(config));
   memory.setUser?.(config.userName);
   saveConfig();
+}
+// 0.61.0: Argus schlank (Wunsch 22.12.2026): KI, Stimme, Mining, Gaming, Trading und Fehlerberichte sind abgeschaltet und überall ausgeblendet.
+// Der Code dafür bleibt im Projekt; zum Zurückholen SLIM leeren (und in app/js/00-schlank.js SLIM_UI auf false).
+const SLIM = { backend: "none", strataOn: false, micOnStart: false, voiceOutput: false, briefOn: false, systemAlertsVoice: false, aiLogOn: false,
+  autoOpen: false, wakeFront: false, micFloat: false, statusOn: false, ballLabels: "aus", miningOn: false, pagesOn: false, gamingOn: false, tradeOn: false, crashReport: false };
+function applySlim(c) {
+  Object.assign(c, SLIM);
+  c.widgets = mergeWidgets(c.widgets);
+  for (const k of ["ai", "aiClaude", "aiLocal", "strata"]) c.widgets[k] = { ...c.widgets[k], on: false };
+  if (c.page && !["Start"].includes(c.page) && ["Mining", "Gaming", "Trading"].includes(c.page)) c.page = "Start";
 }
 function mergeWidgets(w) {
   const out = {};
@@ -1462,16 +1473,12 @@ function trayMenu() {
     { label: "Kugel ein-/ausblenden", click: () => alive() && win.webContents.send("ctx-action", { a: "tog", v: "ball" }) },
     { label: shareMod?.state().active && shareMod.state().sending ? "Bildschirmübertragung beenden" : "Bildschirm übertragen …", click: () => (shareMod?.state().active && shareMod.state().sending ? shareMod.stopAll() : openShare()) },
     { type: "separator" },
-    localState.phase === "ready"
-      ? { label: "Lokale KI: " + localModel(), enabled: false }
-      : { label: ["pull", "install", "start", "warm", "update"].includes(localState.phase) ? localState.text : "Lokale KI erneut suchen", enabled: !localBusy, click: () => ensureLocalAI(true) },
-    { type: "separator" },
     { label: "Vergrößern", click: () => setSize(config.size * 1.2) },
     { label: "Verkleinern", click: () => setSize(config.size / 1.2) },
     { label: "Größe  (oder Strg + Mausrad, oder Ecke ziehen)", submenu: [size("Klein", 240), size("Mittel", 320), size("Groß", 440), size("Sehr groß", 600), size("Riesig", 800)] },
     { label: "Ecke", submenu: [corner("Oben links", "top-left"), corner("Oben rechts", "top-right"), corner("Unten links", "bottom-left"), corner("Unten rechts", "bottom-right")] },
     { label: "Mit Windows starten", type: "checkbox", checked: config.autostart, click: (i) => { config.autostart = i.checked; saveConfig(); applyAutostart(); } },
-    { label: "Einstellungen öffnen (API-Key)", click: () => shell.openPath(CONFIG_PATH) },
+    { label: "Konfigurationsdatei öffnen", click: () => shell.openPath(CONFIG_PATH) },
     { label: "Einstellungen neu laden", click: () => { loadConfig(); win?.webContents.reload(); } },
     { type: "separator" },
     { label: "Beenden", click: () => app.quit() },
@@ -1704,10 +1711,6 @@ ipcMain.on("ctx-menu", (e, s = {}) => {
   t.push({ type: "separator" });
   t.push({ label: "Anzeigen", submenu: [
     { label: "Kugel", type: "checkbox", checked: fl.ball !== false, click: act("tog", "ball") },
-    { label: "Statusanzeige (Leerlauf …)", type: "checkbox", checked: fl.status !== false, click: act("tog", "status") },
-    { label: "Wer antwortet („Claude · Lokal“)", type: "checkbox", checked: fl.ai !== false, click: act("tog", "ai") },
-    wchk("aiClaude", "… davon „Claude“"), wchk("aiLocal", "… davon „Lokal“"),
-    { label: "Strata-Knopf", type: "checkbox", checked: fl.strata !== false, click: act("tog", "strata") },
     wchk("apps", "Laufende Programme"),
     { label: "Mini-Widget: alle Anzeigen", type: "checkbox", checked: !!fl.mini, click: act("tog", "mini") },
   ].filter(Boolean) });
@@ -1834,7 +1837,8 @@ ipcMain.on("notes-flush", (event, snapshot) => {
 ipcMain.handle("set-config", (_e, patch) => {
   try { if (process.uptime() > 20) diag.note("einst", Object.keys(patch || {}).slice(0, 12).join(",")); } catch {} // beim Start setzt die Oberfläche viele Werte, das wäre nur Rauschen
   if (patch && typeof patch.updateUrl === "string" && patch.updateUrl.trim() && !/^https:\/\//i.test(patch.updateUrl.trim())) delete patch.updateUrl; // Update-Adresse nur verschlüsselt (https)
-  for (const [k, v] of Object.entries(patch || {})) if (SETTABLE[k] && typeof v === SETTABLE[k] && v !== null) config[k] = k === "widgets" ? { ...config.widgets, ...v } : v;
+  if (patch && "widgets" in patch) for (const k of ["ai", "aiClaude", "aiLocal", "strata"]) if (patch.widgets?.[k]) patch.widgets[k] = { ...patch.widgets[k], on: false };
+  for (const [k, v] of Object.entries(patch || {})) if (SETTABLE[k] && !(k in SLIM) && typeof v === SETTABLE[k] && v !== null) config[k] = k === "widgets" ? { ...config.widgets, ...v } : v;
   if ("widgets" in patch) { config.widgets = mergeWidgets(config.widgets); if (watch) { watch.appsOn = config.widgets.apps.on; if (watch.appsOn) watch.pollApps().then(() => watch.emit()).catch(() => {}); } }
   saveConfig();
   if ("notesByPage" in patch || "pageIds" in patch) {
@@ -2131,13 +2135,14 @@ app.whenReady().then(async () => {
   if (config.ollamaOffChecked !== 2) { config.ollamaOffChecked = 2; try { if (process.platform === "win32" && strata.findDir()) config.ollamaOff = true; } catch {} saveConfig(); }
   if (config.ollamaOff) stopOllama();
   // Lokale KI vorbereiten und alle 20 s nachsehen, ob Ollama inzwischen da ist (z. B. selbst installiert)
+  const slim = Object.keys(SLIM).length > 0; // 0.61.0: ohne KI keine Stimme laden und kein Dateiverzeichnis
   ensureLocalAI();
-  ensurePiper();
+  if (!slim) ensurePiper();
   setInterval(() => { if (["missing", "error", "check"].includes(localState.phase)) ensureLocalAI(); }, 20000);
   // Dateiverzeichnis aller Laufwerke im Hintergrund bauen, danach alle 12 Stunden erneuern
   const reindex = () => files.build({ onDone: (n, e) => { if (n > 0) console.log("Dateiverzeichnis: " + n + " Einträge"); if (e) logError(e); } });
-  setTimeout(reindex, 8000); setInterval(reindex, 3600e3);
-  linkClaudeDesktop();
+  if (!slim) { setTimeout(reindex, 8000); setInterval(reindex, 3600e3); }
+  linkClaudeDesktop(); // Argus als Werkzeug in der Claude-Desktop-App bleibt, auch ohne eigene KI
   startMarket();
 }).catch((e) => {
   // Start gescheitert (z. B. Fenster oder lokaler Server): protokollieren, Bescheid geben und beenden, damit die Einzelinstanz-Sperre frei wird

@@ -8,6 +8,8 @@
     ["Sonnenuntergang", 22, [345, 45, 7], "bunt"], ["Wald", 150, [150, 35, 5], "thema"], ["Ozean", 215, [222, 70, 6], "thema"], ["Blutmond", 355, [350, 50, 6], "thema"],
     ["Neon-Pink", 320, [280, 40, 5], "bunt"], ["Gold", 45, [28, 35, 7], "thema"], ["Aurora", 165, [190, 45, 6], "bunt"], ["Lavendel", 262, [262, 35, 8], "thema"],
     ["Silber", 210, [215, 6, 12], "thema"], ["Wüste", 35, [32, 30, 8], "thema"], ["Toxic", 82, [0, 0, 3], "bunt"], ["Sakura", 340, [330, 30, 8], "thema"]];
+  // 0.61.0 (Argus schlank): höchstens vier Farbwelten
+  if (document.body.classList.contains("slim")) PALETTES.splice(0, PALETTES.length, ...PALETTES.filter((p) => ["Cyber", "Lava", "Wald", "Gold"].includes(p[0])));
   const hexToHsl = (hex) => {
     const n = parseInt(hex.slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;

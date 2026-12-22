@@ -24,7 +24,8 @@ async function setupYoutube({live=false}={}){
  if(settings<0||settingsEnd<0||handler<0||handlerEnd<0)throw Error("Config source boundaries changed");
  Object.assign(context,{tray:null,watch:null,backgroundPresentationController:null,applyShape:()=>{},writeNotesBackup:()=>{}});
  ipcMain.removeHandler("set-config");
- vm.runInContext(source.slice(settings,settingsEnd+2)+"\n"+source.slice(handler,handlerEnd),context);
+ const slim=source.indexOf("const SLIM ="),slimEnd=source.indexOf("function applySlim",slim);
+ vm.runInContext((slim>=0&&slimEnd>slim?source.slice(slim,slimEnd):"const SLIM={};")+"\n"+source.slice(settings,settingsEnd+2)+"\n"+source.slice(handler,handlerEnd),context);
  const youtubeSession=session.fromPartition("persist:youtube");
  youtubeSession.on("will-download",event=>event.preventDefault());
  if(!live)youtubeSession.protocol.handle("https",()=>new Response(

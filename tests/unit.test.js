@@ -162,19 +162,24 @@ test("R-MEM-3 Gedächtnis-Suche wird erkannt, Dateisuche nicht verwechselt", () 
   assert.equal(m.parse("Such in C nach Foto"), null);
 });
 
-// R-MCP-1: Claude Desktop (ohne laufendes Argus) bekommt Gedächtnis, Dateien und Strata als Werkzeuge; Strata-Aufruf geht direkt an den lokalen Server
-test("R-MCP-1 MCP-Server bietet strata_fragen ohne Argus an und meldet fehlende Strata verständlich", async () => {
+// R-MCP-1: Claude Desktop (ohne laufendes Argus) bekommt Gedächtnis und Dateien; seit 0.61 (schlank) keine KI-Werkzeuge, mit ARGUS_KI=1 wieder Strata direkt
+async function mcpRun(extra, calls) {
   const { spawn } = require("child_process"), path = require("path");
-  const env = { ...process.env, JARVIS_PORT: "", JARVIS_STRATA_URL: "http://127.0.0.1:9" };
+  const env = { ...process.env, JARVIS_PORT: "", JARVIS_STRATA_URL: "http://127.0.0.1:9", ...extra };
   const p = spawn(process.execPath, [path.join(__dirname, "..", "argus-mcp.js")], { env: { ...env, ELECTRON_RUN_AS_NODE: "1" } });
   let buf = ""; const got = new Map(); p.stdout.on("data", (c) => { buf += c; const l = buf.split("\n"); buf = l.pop(); for (const x of l) { try { const m = JSON.parse(x); got.set(m.id, m); } catch {} } });
   const send = (m) => p.stdin.write(JSON.stringify({ jsonrpc: "2.0", ...m }) + "\n"), wait = async (id) => { for (let i = 0; i < 80 && !got.has(id); i++) await new Promise((r) => setTimeout(r, 100)); return got.get(id); };
   send({ id: 1, method: "tools/list" }); const l = await wait(1);
   send({ id: 2, method: "tools/call", params: { name: "strata_fragen", arguments: { prompt: "Hallo" } } }); const c = await wait(2);
-  p.kill();
-  const names = l.result.tools.map((t) => t.name);
-  assert.ok(names.includes("strata_fragen") && names.includes("gedaechtnis_suchen") && !names.includes("lokale_ki"));
-  assert.ok(c.result.isError && /Strata läuft gerade nicht/.test(c.result.content[0].text));
+  p.kill(); return { names: l.result.tools.map((t) => t.name), c };
+}
+test("R-MCP-1 MCP-Server: schlank ohne KI-Werkzeuge, mit ARGUS_KI=1 strata_fragen mit verständlicher Meldung", async () => {
+  const slim = await mcpRun({ ARGUS_KI: "" });
+  assert.ok(slim.names.includes("gedaechtnis_suchen") && slim.names.includes("datei_lesen") && !slim.names.includes("strata_fragen") && !slim.names.includes("lokale_ki"));
+  assert.ok(slim.c.result.isError && /abgeschaltet/.test(slim.c.result.content[0].text));
+  const full = await mcpRun({ ARGUS_KI: "1" });
+  assert.ok(full.names.includes("strata_fragen") && !full.names.includes("lokale_ki"));
+  assert.ok(full.c.result.isError && /Strata läuft gerade nicht/.test(full.c.result.content[0].text));
 });
 
 // R-START-1: Die Konfiguration wird geladen, bevor ioBroker, Foreman-Dashboard und Portal ihre Schalter lesen (sonst bleiben sie nach jedem Neustart aus)

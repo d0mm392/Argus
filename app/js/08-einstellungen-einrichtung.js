@@ -291,7 +291,8 @@
   let userName = "", suStep = 0, suCfg = {}, suPcInfo = null, suStrataDir = "", suDlStarted = false;
   const suVal = (n) => document.querySelector(`input[name="${n}"]:checked`)?.value || "";
   const suSet = (n, v) => { const e = document.querySelector(`input[name="${n}"][value="${v}"]`); if (e) e.checked = true; };
-  const suSteps = () => [0, 1, ...(["auto", "ollama"].includes(suVal("suAi")) ? [2] : []), 3, 4, 5];
+  const SLIM_UI = document.body.classList.contains("slim"); // 0.61.0: ohne KI fallen die KI-Schritte der Einrichtung weg
+  const suSteps = () => SLIM_UI ? [0, 3, 4, 5] : [0, 1, ...(["auto", "ollama"].includes(suVal("suAi")) ? [2] : []), 3, 4, 5];
   function suShow(i) {
     suStep = i; const list = suSteps(), pos = list.indexOf(i);
     for (const s of document.querySelectorAll("#setup .su-step")) s.classList.toggle("on", +s.dataset.step === i);
@@ -371,7 +372,7 @@
   $("suBack").addEventListener("click", () => { const l = suSteps(); suShow(l[Math.max(0, l.indexOf(suStep) - 1)]); });
   $("suNext").addEventListener("click", async () => {
     if (suStep === 0 && !$("suName").value.trim()) { $("suName").focus(); $("suName").placeholder = "Bitte einen Namen eintragen"; return; }
-    if (suStep === 1 && !suVal("suAi")) return;
+    if (suStep === 1 && !SLIM_UI && !suVal("suAi")) return;
     if (suStep === 1 && suVal("suAi") === "claude" && !$("suKey").value.trim() && !suCfg.hasApiKey) { $("suKey").focus(); $("suKey").placeholder = "Bitte den Schlüssel eintragen"; return; }
     if (suStep === 1 && suVal("suAi") === "openai" && $("suAiProv").value !== "custom" && !$("suAiKey").value.trim() && !suCfg.hasAiKey) { $("suAiKey").focus(); $("suAiKey").placeholder = "Bitte den Schlüssel eintragen"; return; }
     if (suStep !== 5) { const l = suSteps(); return suShow(l[l.indexOf(suStep) + 1]); }
@@ -385,6 +386,7 @@
       newsOn: btc, widgets: { btc: { on: btc }, weather: { on: $("suWx").checked } }, mineOn: !!mineAddr, mineAddr, autostart: $("suAuto").checked, crashReport: $("suCrash").checked,
       ollamaOff: l !== "kompakt", setupDone: true,
     };
+    if (SLIM_UI) { delete patch.backend; delete patch.ollamaOff; delete patch.crashReport; patch.mineOn = false; }
     if (l === "strata" && suStrataDir) patch.strataDir = suStrataDir;
     if (wake.length) patch.wakeWords = wake;
     if (ai === "claude" && $("suKey").value.trim()) patch.anthropicApiKey = $("suKey").value.trim();
@@ -524,18 +526,17 @@
 // [Schlüssel, Name, Fläche, Akzent, Linie] – die drei Farben zeichnen nur die Vorschau-Kachel.
 const DESIGNS = [
   ["klassisch", "Klassisch", "#0a1424", "#5fd4ff", "rgba(140,180,220,.35)"],
-  ["ruhig", "Ruhig", "#0f1216", "#dbe7f3", "#2a3038"],
   ["klar", "Klar", "#1d1d1f", "#2997ff", "#424245"],
   ["glut", "Glut", "#17181f", "#ffb47a", "rgba(255,244,224,.25)"],
-  ["graphit", "Graphit", "#202124", "#e8eaed", "#3c4043"],
-  ["mitternacht", "Mitternacht", "#0b1530", "#7aa2ff", "#24345c"],
   ["oled", "OLED-Schwarz", "#000000", "#30d158", "#262626"]
 ];
+// 0.61.0: höchstens vier Designs; frühere Wahl wird auf das nächstliegende abgebildet
+const DESIGN_OLD = { ruhig: "klar", graphit: "klar", mitternacht: "klassisch" };
 window.argusDesigns = DESIGNS.map((d) => d[0]);
 (() => {
   const body = document.body, KEYS = DESIGNS.map((d) => d[0]);
   let cfg = { design: "klassisch" };
-  const norm = (v) => KEYS.includes(v) ? v : "klassisch";
+  const norm = (v) => KEYS.includes(v) ? v : KEYS.includes(DESIGN_OLD[v]) ? DESIGN_OLD[v] : "klassisch";
   const apply = () => {
     const d = norm(cfg.design);
     body.dataset.design = d; body.dataset.flat = d === "klassisch" ? "0" : "1";

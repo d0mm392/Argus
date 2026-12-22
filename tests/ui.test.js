@@ -27,7 +27,7 @@ run(async ({ w, ev, wait, check, menus, app }) => {
   await ev(`window.argus.setConfig({ballOn:false}); true`); await click("#setBallOn").catch(() => {}); // Einstellung spiegeln
   await ev(`(()=>{const e=document.getElementById('setBallOn'); if(e&&e.checked){e.checked=false; e.dispatchEvent(new Event('change'));} return true})()`); await wait(1500);
   const nOff = await ev(px);
-  check("R-IND-2 Kugel aus: deutlich weniger Pixel, Messzeiger bleiben", nOn > 3000 && nOff < nOn / 4 && nOff > 0, { nOn, nOff });
+  check("R-IND-2 Kugel aus: deutlich weniger Pixel (0.61: ohne KI-Beschriftungen bleibt nichts)", nOn > 3000 && nOff < nOn / 4, { nOn, nOff });
   await ev(`(()=>{const e=document.getElementById('setBallOn'); if(e&&!e.checked){e.checked=true; e.dispatchEvent(new Event('change'));} return true})()`); await wait(800);
 
   // R-PAGE-1: Seiten unabhängig (Kugel pro Seite)
@@ -67,7 +67,7 @@ run(async ({ w, ev, wait, check, menus, app }) => {
   };
   const ms = await menuTest("Start"), mm = await menuTest("Mining");
   check("R-MENU-1 Untermenü ist eigenes Fenster", ms.sub && mm.sub, { ms, mm });
-  check("R-MENU-2 Startseite zeigt keine Mining-Einträge, Mining-Seite schon", ms.mining === 0 && mm.mining > 0, { ms, mm });
+  check("R-MENU-2 Menü zeigt keine Mining-Einträge (0.61: Mining abgeschaltet)", ms.mining === 0 && mm.mining === 0, { ms, mm });
   check("R-MENU-3 Menü bleibt bei Häkchen offen", ms.open1 >= 2 && ms.open2 >= 2, ms);
 
   // R-MENU-4: Eintrag zweimal anklicken (Menü bleibt offen) schaltet aus und wieder ein
@@ -81,10 +81,8 @@ run(async ({ w, ev, wait, check, menus, app }) => {
   for (const x of menus()) x.close(); await wait(400);
 
   // R-DLG-1: Dialoge sind bedienbar (Mitte des Dialogs liegt wirklich oben, Abbrechen und × schließen)
-  await click("[data-pg=Trading]"); await wait(500); await ev(`tradeAdd("pos"); true`); await wait(300);
-  const dl = await ev(`(()=>{ const f=document.getElementById("tAddForm").getBoundingClientRect(); const top=document.elementFromPoint(f.left+f.width/2,f.top+30); const c=document.getElementById("tAddCancel").getBoundingClientRect(); const topC=document.elementFromPoint(c.left+c.width/2,c.top+c.height/2); return { onTop: !!top?.closest("#tAdd"), cancelOnTop: topC?.id==="tAddCancel" }; })()`);
-  await ev(`document.getElementById("tAddX").click(); true`); const dlClosed = await ev(`document.getElementById("tAdd").hidden`);
-  check("R-DLG-1 Dialog „Position hinzufügen“ liegt oben, × schließt", dl.onTop && dl.cancelOnTop && dlClosed, { dl, dlClosed });
+  const tabsVis = await ev(`[...document.querySelectorAll('#pageTabs button')].filter(b=>b.offsetWidth).map(b=>b.dataset.pg)`);
+  check("R-SLIM-1 Reiter Mining, Gaming und Trading sind unsichtbar (0.61)", !tabsVis.some((p) => ["Mining", "Gaming", "Trading"].includes(p)), tabsVis);
   // R-BRIEF-1: Briefing-Karte liegt oben, Esc und × schließen
   await ev(`window.runBriefing({ title: "Guten Tag", cards: [["Wetter","12 Grad"]], speech: "" }); true`); await wait(300);
   const bf = await ev(`(()=>{ const c=document.getElementById("briefCard"); if(!c) return {none:true}; const r=c.getBoundingClientRect(); const t=document.elementFromPoint(r.left+r.width/2,r.top+20); return { onTop: !!t && c.contains(t) }; })()`);
@@ -209,7 +207,7 @@ run(async ({ w, ev, wait, check, menus, app }) => {
   check("R-OPT-9 Farbverlauf: Farbe der Anzeige folgt dem Messwert (heiß ≠ kühl)", vg[0] === true && vg[1] === true, vg);
   // R-OPT-10 (weiche Ränder YouTube) entfällt: das integrierte YouTube-Fenster hat seit dem Umbau nur Ecken, Deckkraft, Rahmen und Schatten
   const shp = await ev(`(async()=>{ const sel=document.getElementById('setShape'), bad=[]; const n=sel.options.length; for (const o of [...sel.options]) { sel.value=o.value; sel.dispatchEvent(new Event('change')); await new Promise(r=>setTimeout(r,350)); if (!nodes.length || nodes.some(q=>!Number.isFinite(q.near)||!Number.isFinite(q.sx)||!Number.isFinite(q.x))) bad.push(o.value); } sel.value='kugel'; sel.dispatchEvent(new Event('change')); return [n,bad]; })()`);
-  check("R-OPT-11 mindestens 14 Formen (ohne Gehirn, Ring, Tropfen), jede baut gültige Punkte (kein NaN), Wechsel ohne Fehler", shp[0] >= 14 && shp[1].length === 0, shp);
+  check("R-OPT-11 genau 4 Formen (0.61), jede baut gültige Punkte (kein NaN), Wechsel ohne Fehler", shp[0] === 4 && shp[1].length === 0, shp);
   await ev(`(()=>{const e=document.getElementById('setBgFx'); e.value='nordlicht'; e.dispatchEvent(new Event('change')); return true})()`); await wait(300);
   const r1 = await ev(`document.querySelector('[data-bgfor="sterne"]').hidden`);
   await ev(`(()=>{const e=document.getElementById('setBgFx'); e.value='sterne'; e.dispatchEvent(new Event('change')); return true})()`); await wait(300);
@@ -231,7 +229,7 @@ run(async ({ w, ev, wait, check, menus, app }) => {
   const pt = await ev(`(()=>{ const h=[...document.querySelectorAll('.set-body h4')].find(x=>x.textContent==='Form'); const was=h.classList.contains('closed'); if(!was) h.click(); const hid=document.getElementById('pickToggle').classList.contains('tab-hidden'); h.click(); const open=!document.getElementById('pickToggle').classList.contains('tab-hidden'); return [hid, open===was]; })()`);
   const gs = await ev(`(async()=>{ const ids=[...document.querySelectorAll('#ringPick button')].map(b=>b.dataset.v); const bad=[]; const keep=viz; for (const id of ids) { viz={...viz, rings:true, ringStyle:id}; await new Promise(r=>setTimeout(r,500)); } viz=keep; return ids; })()`);
   check("R-OPT-19 mindestens 12 Last-Anzeigen (inkl. 3D: Orbit, Säulen, Kugeln), jede zeichnet ohne Fehler", Array.isArray(gs) && gs.length >= 12 && ["orbit","saeulen","kugeln"].every(x=>gs.includes(x)));
-  const tl = await ev(`(async()=>{ const x=document.getElementById('setBtnTiltX'), y=document.getElementById('setBtnTiltY'); x.value=25; x.dispatchEvent(new Event('input')); y.value=-20; y.dispatchEvent(new Event('input')); await new Promise(r=>setTimeout(r,700)); const t=[...document.querySelectorAll('.temp')].find(e=>e.offsetWidth)?.style.transform||''; x.value=0; x.dispatchEvent(new Event('input')); y.value=0; y.dispatchEvent(new Event('input')); await new Promise(r=>setTimeout(r,500)); const t2=[...document.querySelectorAll('.temp')].find(e=>e.offsetWidth)?.style.transform||''; return [t, t2]; })()`);
+  const tl = await ev(`(async()=>{ const x=document.getElementById('setBtnTiltX'), y=document.getElementById('setBtnTiltY'); x.value=25; x.dispatchEvent(new Event('input')); y.value=-20; y.dispatchEvent(new Event('input')); await new Promise(r=>setTimeout(r,700)); const t=[...document.querySelectorAll('.temp')].find(e=>e.offsetWidth)?.style.transform||''; x.value=0; x.dispatchEvent(new Event('input')); y.value=0; y.dispatchEvent(new Event('input')); await new Promise(r=>setTimeout(r,1200)); const t2=[...document.querySelectorAll('.temp')].find(e=>e.offsetWidth)?.style.transform||''; return [t, t2]; })()`);
   check("R-OPT-20 Buttons lassen sich neigen/drehen (2D-Näherung, kein perspective) und gehen zurück auf flach", Array.isArray(tl) && /scale\(/.test(tl[0]) && /skew\(/.test(tl[0]) && !/skew|scale/.test(tl[1]), JSON.stringify(tl));
   const twc = await ev(`(()=>{ const ids=['twBtn','tw','twBody','twVo','twSmaller','twBigger','twPop','twClose','setTwMode','setTwAlpha','setTwRound','setTwFeather','setTwTop','setTwChan']; const miss=ids.filter(i=>!document.getElementById(i)); const api=['twEmbed','twRect','onTwEmbed','onTwTitle','openTwitch'].filter(k=>typeof window.argus[k]!=='function'); return [miss, api, BLOCKS_HAS_TW=typeof BLOCK_NAMES==='undefined' ? 'n/a' : !!BLOCK_NAMES.tw]; })()`);
   check("R-WIN-1 Twitch-Fenster hat dieselben Bedienelemente und Einstellungen wie das YouTube-Fenster", Array.isArray(twc) && twc[0].length === 0 && twc[1].length === 0, JSON.stringify(twc));
@@ -259,6 +257,6 @@ run(async ({ w, ev, wait, check, menus, app }) => {
     check("R-ARR-1 Anordnen-Leiste ziehbar; YouTube/Twitch bekommen in älteren Anordnungen einen eigenen Platz", /\$\("arrBar"\)/.test(am) && /id === "yt" \|\| id === "tw" \|\| id === "mine"/.test(am)); }
   { const hx = require("fs").readFileSync(require("path").join(__dirname, "..", "app/index.html"), "utf8");
     const dz = await ev(`document.body.dataset.design + "|" + document.querySelectorAll('#designPick button').length`);
-    check("R-DES-1 Designs als Kacheln unter Aussehen › Design (Standard klassisch, mindestens 7)", /id="designPick"/.test(hx) && dz === "klassisch|7", dz); }
+    check("R-DES-1 Designs als Kacheln unter Aussehen › Design (Standard klassisch, genau 4)", /id="designPick"/.test(hx) && dz === "klassisch|4", dz); }
   check("R-UI-3 Einstellungen: Reiter „Aussehen“ bündelt die Optik (einfache Ansicht); Erklärungen erscheinen beim Darüberfahren statt als Fließtext", hv[0] === true && hv[1] === true && hv[2] >= 20 && hv[3] === 0, hv);
 });

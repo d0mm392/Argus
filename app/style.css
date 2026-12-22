@@ -1106,3 +1106,28 @@ body:is([data-design="klar"], [data-design="glut"], [data-design="graphit"], [da
 .sys[data-look="linie"]#sys .meter i { height: 1px; background: var(--line); }
 .sys[data-look="linie"]#sys .meter i::after { height: 1px; }
 .sys[data-look="linie"]#sys .sys-head { text-transform: none; letter-spacing: 0; font-family: var(--f-body); }
+
+/* ---- 0.61: Argus schlank (body.slim) ---- */
+/* KI, Stimme, Gaming, Trading, Mining und Fehlerberichte sind abgeschaltet: ihre Teile verschwinden überall */
+body.slim :is(#proc, #log, #aiLog, #chatGrip, #transcript, #askForm, #briefBtn, #pill, .who, .strata-float, .mic-float, #game, #tMkt, #tWatch, #tPort, #tAdd, #setChangelog) { display: none !important; }
+body.slim .pages button:is([data-pg="Mining"], [data-pg="Gaming"], [data-pg="Trading"]) { display: none !important; }
+body.slim .setup :is(details.su-acc:has(#suMineAddr), details.su-acc:has(#suFmClient), label:has(#suCrash), label:has(#suVoiceRobot), label:has(#suWake), #suVoiceBox) { display: none !important; }
+body.slim .setup [data-step="4"] h4.win-only, body.slim .setup [data-step="4"] h4.win-only + .set-note { display: none !important; }
+
+/* Einstellungen als ruhige Gruppen-Karten: Abschnittstitel klein darüber, Zeilen auf einer Fläche mit Haarlinien dazwischen */
+body.slim .set-body { gap: 0; padding: 4px 24px 40px; }
+body.slim .set-body > * { flex-shrink: 0; width: 100%; max-width: 680px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+body.slim .settings .set-body > h4 { margin-top: 26px; margin-bottom: 8px; padding: 0 14px; border: 0; font: 600 0.82rem var(--f-body); letter-spacing: 0; text-transform: none; color: var(--ink-dim); cursor: default; }
+body.slim:not(.set-all) .settings .set-body > h4::before { display: none; }
+body.slim.set-all .settings .set-body > h4 { cursor: pointer; }
+body.slim .settings .set-body > h4:first-of-type { margin-top: 12px; }
+body.slim .set-body > :not(h4) { margin-top: 0; margin-bottom: 0; padding: 11px 14px; background: color-mix(in srgb, var(--ink) 5%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--ink) 9%, transparent); }
+body.slim .set-body > .g-first { border-top-left-radius: 12px; border-top-right-radius: 12px; }
+body.slim .set-body > .g-last { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; border-bottom: 0; }
+body.slim .set-body .row, body.slim .set-body .col { max-width: 680px; min-height: 24px; }
+body.slim .set-body > .set-note { font-size: 0.78rem; color: var(--ink-dim); }
+body.slim .set-body > .set-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+body.slim .set-tabs { justify-content: center; }
+body.slim .set-body > :is(.design-pick, .pal-pick, .shape-pick) { max-width: 680px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+body.slim .set-body > .pal-pick button { width: auto; min-width: 0; }
+body.slim .set-body :is(textarea, input[type=text], input[type=password], input[type=search]) { border-radius: 8px; }

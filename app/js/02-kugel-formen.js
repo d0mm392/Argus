@@ -24,6 +24,8 @@
   var pulseStyle = "punkte"; // Aussehen der Aktivität: punkte, funken, komet, blitz, welle, licht
   let flashK = 1, flashT = 0.5, flat2d = false, shape = "kugel", shapeBuilt = "", shapeRim = true, glowK = 1, spinK = 1, densK = 1;
   const SHAPES = [["kugel", "Kugel"], ["hexagon", "Hexagon"], ["wuerfel", "Würfel"], ["kristall", "Kristall"], ["helix", "DNA-Helix"], ["galaxie", "Galaxie"], ["symbiont", "Symbiont"], ["muenze", "Bitcoin"], ["pyramide", "Pyramide"], ["atom", "Atom"], ["ikosaeder", "Ikosaeder"], ["stella", "Stern-Tetraeder"], ["knoten", "Torusknoten"], ["trapez", "Trapez"], ["parallelogramm", "Parallelogramm"], ["oktagon", "Oktagon"], ["diamant", "Diamant"], ["tornado", "Tornado"], ["stern", "Stern"], ["herz", "Herz"]];
+  // 0.61.0 (Argus schlank): höchstens vier Formen zur Auswahl; gespeicherte andere Formen fallen beim Start auf die Kugel zurück
+  if (document.body.classList.contains("slim")) SHAPES.splice(0, SHAPES.length, ...SHAPES.filter(([v]) => ["kugel", "wuerfel", "kristall", "galaxie"].includes(v)));
   // Herz- und Sternumriss als Radius je Winkel (Tabelle), für Punkte und Umriss
   const HEART_R = (() => { const pts = []; for (let k = 0; k < 720; k++) { const t = (k / 720) * Math.PI * 2, x = 16 * Math.sin(t) ** 3, y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t); pts.push([x / 17, (y + 2.5) / 17]); }
     const tab = new Array(360).fill(0); for (const [x, y] of pts) { const a = Math.round(((Math.atan2(y, x) * 180 / Math.PI) + 360) % 360) % 360; tab[a] = Math.max(tab[a], Math.hypot(x, y)); }

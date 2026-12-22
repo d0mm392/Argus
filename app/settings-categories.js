@@ -24,9 +24,21 @@ const KEEP = [
   "setNotifyWin", "setCpuHot", "setGpuHot", "setSensors", "sensNote", "setSensSetup", "setLite", "setGfxSafe", "setYtHwDecode",
   "setCrash", "setCrashNow", "setDiagNote", "setAllSettings"
 ];
+// 0.61.0 (Argus schlank, body.slim): diese Reiter, Abschnitte und Zeilen gibt es gar nicht mehr, auch nicht unter „Alle“.
+const SLIM_TABS = ["KI und Stimme", "Mining"];
+const SLIM_SECTIONS = ["Fehlerberichte", "Gaming-Seite", "Trading", "Watchlist und Portfolio", "Mining-Seite", "Tagesbriefing"];
+const SLIM_IDS = ["setPagesOn", "setGamingOn", "setTradeOn", "setAutoOpen", "setWakeFront", "setMicFloat", "setAlerts", "setStatusOn", "setScaleAi", "setScaleStrata", "setBallLabels"];
 window.argusSettingsCategories = {
+  slim: document.body.classList.contains("slim"),
+  // Gibt es den Abschnitt bzw. die Zeile in der schlanken Version nicht mehr?
+  goneSection(title, tab) { return this.slim && (SLIM_TABS.includes(tab) || SLIM_SECTIONS.includes(title)); },
+  goneItem(el) {
+    if (!this.slim) return false;
+    const ids = [el.id, ...[...el.querySelectorAll("[id]")].map((c) => c.id)].filter(Boolean);
+    return ids.some((id) => SLIM_IDS.includes(id)) && !ids.some((id) => this.keep.has(id) && !SLIM_IDS.includes(id));
+  },
   order: ["Allgemein", "Seiten und Panel", "Kugel", "Aussehen", "KI und Stimme", "Freunde und Medien", "Mining", "Trading und Smart Home", "System"],
-  minimalOrder: ["Allgemein", "Aussehen", "KI und Stimme", "Dienste", "Mining", "System"],
+  minimalOrder: ["Allgemein", "Aussehen", "KI und Stimme", "Dienste", "Mining", "System"], // ohne KI und Mining: 4 Reiter
   minimalTab: { "Seiten und Panel": "Allgemein", "Kugel": "Aussehen", "Freunde und Medien": "Dienste", "Trading und Smart Home": "Dienste" },
   keep: new Set(KEEP),
   section(title, tab) { return this.order.includes(tab) ? tab : "System"; },

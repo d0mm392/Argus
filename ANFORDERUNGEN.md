@@ -74,3 +74,8 @@ Dokumentversion: 1.4 · gilt ab Argus 0.58.24
 - **R-SET-MIN-2** „Alle Einstellungen zeigen“ (System › Erweitert) bringt die volle Liste in neun Reitern zurück; Werte ausgeblendeter Einstellungen bleiben unverändert. Test: tests/settings.test.js.
 - **R-DES-2** Aussehen › Design bietet sieben Gesamt-Designs als Kacheln (Klassisch, Ruhig, Klar, Glut, Graphit, Mitternacht, OLED-Schwarz); das Design gilt je Seite (pageLooks.design). Test: tests/designs.test.js.
 - **R-DES-3** Ein Fenster-Design (data-look) gewinnt gegen die flache Fläche eines Gesamt-Designs. Test: tests/designs.test.js (Screenshots looks-panel-*).
+
+## 0.61.0 – Argus schlank
+- **R-SLIM-1** KI, Stimme, Mining, Gaming, Trading und Fehlerberichte sind abgeschaltet (SLIM in main.js, set-config kann sie nicht wieder einschalten) und in Panel, Reitern, Menüs, Einstellungen und Einrichtung unsichtbar. Test: tests/ui.test.js (R-SLIM-1, R-MENU-2), tests/settings.test.js.
+- **R-SLIM-2** Höchstens je vier Designs, Kugelformen und Farbwelten. Test: tests/designs.test.js, tests/ui.test.js (R-OPT-11, R-DES-1).
+- **R-SET-CARD-1** Einstellungen in der schlanken Version: vier Reiter, Abschnitte als Gruppen-Karten (g-first/g-last runden die Ecken). Test: tests/settings.test.js.
