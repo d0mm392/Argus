@@ -47,11 +47,12 @@ function startDiscordSocial() {
   discordSocial = require("./app/discord-social").create({safeStorage,
     authPath:path.join(app.getPath("userData"),"discord-social-auth.bin"),
     helperPath:app.isPackaged?path.join(process.resourcesPath,"discord-social","argus-discord-social.exe"):(process.env.ARGUS_DISCORD_HELPER||path.join(__dirname,"discord-runtime","argus-discord-social.exe")),
-    onChange:state=>{if(alive()&&trustedDiscordFrame(win.webContents,win.webContents.mainFrame))sendUI("discord-social",state)}});
+    onChange:state=>{try{diag.note("discord",state.status,state.error||"",state.available?"":"ohne Helfer")}catch{}if(alive()&&trustedDiscordFrame(win.webContents,win.webContents.mainFrame))sendUI("discord-social",state)}});
   discordSocial.restore();
 }
 for(const [channel,method] of [["state","snapshot"],["connect","connect"],["cancel","cancel"],["disconnect","disconnect"]])ipcMain.handle("discord-social-"+channel,async event=>{
-  if(!trustedDiscordFrame(event.sender,event.senderFrame))return null;
+  try{diag.note("discord","aufruf "+channel)}catch{}
+  if(!trustedDiscordFrame(event.sender,event.senderFrame)){try{diag.note("discord","abgewiesen",channel)}catch{}return null;}
   return discordSocial?await discordSocial[method]():{available:false,status:"disconnected",account:null,friends:[],error:"runtime-unavailable"};
 });
 // Unerwartete Fehler ins Log schreiben statt den Nutzer mit einem Fehlerfenster zu stören
