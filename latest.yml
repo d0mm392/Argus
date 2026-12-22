@@ -1,36 +1,30 @@
-version: 0.60.0
+version: 0.61.0
 files:
-  - url: Argus-Setup-0.60.0.exe
-    sha512: oMrKIgTVeey+D2lSdFROqKNdgrL+BDO+kgtpNXTk/5G5NMAz5+5l1GePk5WUER9T6pScEsuorDqZshZUzPd/aA==
-    size: 98461851
-path: Argus-Setup-0.60.0.exe
-sha512: oMrKIgTVeey+D2lSdFROqKNdgrL+BDO+kgtpNXTk/5G5NMAz5+5l1GePk5WUER9T6pScEsuorDqZshZUzPd/aA==
-releaseDate: '2026-12-22T17:08:44.294Z'
-releaseName: "Argus 0.60.0 – Einfache Einstellungen und neue Designs"
+  - url: Argus-Setup-0.61.0.exe
+    sha512: flwLsUIpMlYvIsf9NE0wfebbDM6o0EWxh5A6EbzBrzksLakpe9qpaOX7rHziZyiR/XkZKsZzgzBZG4JZ5X3rXQ==
+    size: 98464048
+path: Argus-Setup-0.61.0.exe
+sha512: flwLsUIpMlYvIsf9NE0wfebbDM6o0EWxh5A6EbzBrzksLakpe9qpaOX7rHziZyiR/XkZKsZzgzBZG4JZ5X3rXQ==
+releaseDate: '2026-12-22T17:43:05.651Z'
+releaseName: "Argus 0.61.0 – Schlank"
 releaseNotes: |
-  # Argus 0.60.0 – Einfache Einstellungen und neue Designs
+  # Argus 0.61.0 – Schlank
   
-  **Einstellungen auf das Wichtigste gekürzt**
-  - Die Einstellungen zeigen jetzt nur noch 70 statt rund 320 Regler, in sechs Reitern: Allgemein, Aussehen, KI und Stimme, Dienste, Mining, System.
-  - Alle Abschnitte sind offen, es gibt nichts mehr aufzuklappen. Lange Erklärtexte sind in der einfachen Ansicht ausgeblendet.
-  - Nichts ist verloren: Alle anderen Einstellungen behalten ihren Wert und stehen unter System › Erweitert › „Alle Einstellungen zeigen“ in den bisherigen neun Reitern.
-  - Steam, Discord, YouTube-Filter, Übertragen und Smart Home stehen gemeinsam unter „Dienste“.
+  **Abgeschaltet und überall ausgeblendet**
+  - KI und Stimme: kein Eingabefeld, kein Chat, kein Mikrofon, kein Vorlesen, keine Statusanzeige, kein „Claude · Lokal“, kein Strata-Knopf. Die Stimme wird nicht mehr geladen, das Dateiverzeichnis aller Laufwerke wird nicht mehr gebaut.
+  - Mining, Gaming und Trading: keine Reiter, keine Fenster, keine Abfragen, keine Einstellungen.
+  - Fehlerberichte: keine Angebote nach Abstürzen und kein Abschnitt in den Einstellungen. Die Blackbox schreibt weiter still nur auf diesem PC mit, damit ein Absturz analysierbar bleibt.
+  - Das abgeschnittene Protokoll mit Uhrzeiten unter der Kugel war das KI-Protokoll und ist damit weg.
+  - Argus als Werkzeug in der Claude-Desktop-App bleibt eingetragen.
   
-  **Neue Designs für die ganze Oberfläche** (Aussehen › Design, als Kacheln mit Vorschau, je Seite gemerkt)
-  - Klar: dunkle Flächen, Haarlinien, blauer Akzent, Schrift Geist. Folgt den DC-DATA-Designvorgaben.
-  - Glut: warmes Anthrazit, Amber-Akzent, große runde Karten mit leichtem Glas. Angeregt vom offenen Projekt EmberDeck.
-  - Graphit: neutral grau und flach.
-  - Mitternacht: tiefes Blau.
-  - OLED-Schwarz: reines Schwarz mit Linien, spart auf OLED-Bildschirmen Strom.
-  - Klassisch und Ruhig bleiben. Die Kugel behält in jedem Design ihre eigene Farbe.
+  **Weniger Auswahl**
+  - Designs: Klassisch, Klar, Glut, OLED-Schwarz. Ruhig und Graphit werden zu Klar, Mitternacht zu Klassisch.
+  - Kugelformen: Kugel, Würfel, Kristall, Galaxie. Andere gespeicherte Formen werden zur Kugel.
+  - Farbwelten: Cyber, Lava, Wald, Gold.
   
-  **Neue Fenster-Designs** (Aussehen › Fenster-Designs oder Rechtsklick › Design)
-  - Uhr: Minimal (dünne Ziffern), Retro-LED, Karte.
-  - Wetter: Karte, Eine Zeile.
-  - Notizen: Papier, Klar.
-  - Systemwache: Nur Zahlen, Dünne Linien.
+  **Einstellungen aufgeräumt**
+  - Nur noch vier Reiter: Allgemein, Aussehen, Dienste, System.
+  - Jeder Abschnitt ist eine ruhige Karte mit dem Titel klein darüber, Zeilen durch feine Linien getrennt, mittig mit fester Breite.
+  - Die Einrichtung für neue Nutzer fragt nicht mehr nach KI, Mining, Stimme und Fehlerberichten.
   
-  **Schrift**
-  - Geist und Geist Mono (SIL Open Font License 1.1) liegen jetzt in Argus bei, Lizenz unter app/fonts/OFL-Geist.txt.
-  
-  - Veröffentlichung im Testkanal `updates`; Stable bleibt unverändert.
+  Der Code der abgeschalteten Teile bleibt im Projekt (SLIM in main.js, body.slim in index.html) und lässt sich jederzeit zurückholen.
