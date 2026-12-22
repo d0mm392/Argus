@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "version": "0.60.0",
+  "source": "ad2aaf88570c54eb20d801381afad462e6516ec6",
+  "manifestFiles": 4861,
+  "installerSHA256": "3a6fb6f98f3dc1860b7118542562c46936c3bcdd504fafed70c7eca4aa06fcf4",
+  "channel": "updates",
+  "sourceArchiveSHA256": "c9d7e7402f8587772eb4b0894c18c7ce6eb1469abfbd1eb81c38130e9ec2ac7a",
+  "builtOn": "Linux (electron-builder 25.1.8 + wine), Discord-Helfer unverändert aus 0.59.3",
+  "tests": { "unitGuardDiagConfig": "47/47", "ui": "65/65", "eco": "PASS", "settings": "PASS (einfache Ansicht 6 Reiter, alle 9 Reiter)", "designs": "PASS (7 Designs, 9 neue Fenster-Designs)", "friendsSetupHint": "PASS", "youtubeMode": "PASS", "youtubeCrash": "PASS", "menus": "PASS", "notesLayout": "PASS" },
+  "installerDiffTo0.59.8": ["+ resources/app/app/fonts/Geist-Variable.woff2", "+ resources/app/app/fonts/GeistMono-Variable.woff2", "+ resources/app/app/fonts/OFL-Geist.txt", "~ Oberflächendateien (index.html, style.css, settings-categories.js, js/08, js/10, js/11, js/14c, js/14i, js/16)"],
+  "notTested": "Keine Windows-VM-Prüfung. classic-theme.test.js schlägt schon vor dieser Version fehl (Vergleich mit altem CSS-Abzug), nicht Teil von npm test."
+}

@@ -1,29 +1,36 @@
-version: 0.59.8
+version: 0.60.0
 files:
-  - url: Argus-Setup-0.59.8.exe
-    sha512: id/voqPP1kUcSQklwdhyxficetBYXx2qCKMFH8vHda1XckuG2fTe1BNm30G3Nwr9qvqRtt/4W1EnvtIQP8UKSA==
-    size: 98314795
-path: Argus-Setup-0.59.8.exe
-sha512: id/voqPP1kUcSQklwdhyxficetBYXx2qCKMFH8vHda1XckuG2fTe1BNm30G3Nwr9qvqRtt/4W1EnvtIQP8UKSA==
-releaseDate: '2026-11-25T18:30:02.066Z'
-releaseName: "Argus 0.59.8 – Diagnose für spätere Analysen"
+  - url: Argus-Setup-0.60.0.exe
+    sha512: oMrKIgTVeey+D2lSdFROqKNdgrL+BDO+kgtpNXTk/5G5NMAz5+5l1GePk5WUER9T6pScEsuorDqZshZUzPd/aA==
+    size: 98461851
+path: Argus-Setup-0.60.0.exe
+sha512: oMrKIgTVeey+D2lSdFROqKNdgrL+BDO+kgtpNXTk/5G5NMAz5+5l1GePk5WUER9T6pScEsuorDqZshZUzPd/aA==
+releaseDate: '2026-12-22T17:08:44.294Z'
+releaseName: "Argus 0.60.0 – Einfache Einstellungen und neue Designs"
 releaseNotes: |
-  # Argus 0.59.8 – Diagnose für spätere Analysen
+  # Argus 0.60.0 – Einfache Einstellungen und neue Designs
   
-  **Neu in „Diagnose speichern“**
-  - `funktionen.json`: Auf einen Blick, was eingerichtet ist und was Fehler meldet. Enthalten sind KI (Anbieter, Claude Code gefunden, Strata, Spracherkennung), Temperaturmessung (Messdatei, CPU-/GPU-Werte vorhanden, fehlende Dateien), Discord, Steam, Mining (Foreman, Portal, Pool-Daten), Smart Home, Wetter, YouTube (Filter, Dekodierung, gesperrte Videos), Update-Kanal und letzte Update-Meldung, Grafikmodus, Bildschirme und Fehlerberichte. Es stehen nur Ja/Nein-Angaben und Zustände drin, keine Namen, Schlüssel oder Adressen.
-  - `einstellungen.json`: alle Einstellungen. Schlüssel, Adressen, Namen, Notizen, lange Texte und gesehene Videos erscheinen nur als „gesetzt“ oder „leer“.
-  - `prozesse.json`: Prozesse von Argus mit Speicher und CPU.
-  - `versionen.json`: wann welche Argus-Version zum ersten Mal lief. So lässt sich „seit dem Update …“ belegen.
+  **Einstellungen auf das Wichtigste gekürzt**
+  - Die Einstellungen zeigen jetzt nur noch 70 statt rund 320 Regler, in sechs Reitern: Allgemein, Aussehen, KI und Stimme, Dienste, Mining, System.
+  - Alle Abschnitte sind offen, es gibt nichts mehr aufzuklappen. Lange Erklärtexte sind in der einfachen Ansicht ausgeblendet.
+  - Nichts ist verloren: Alle anderen Einstellungen behalten ihren Wert und stehen unter System › Erweitert › „Alle Einstellungen zeigen“ in den bisherigen neun Reitern.
+  - Steam, Discord, YouTube-Filter, Übertragen und Smart Home stehen gemeinsam unter „Dienste“.
   
-  **Neu in der Blackbox**
-  - Hängt der Hauptprozess länger als 3 Sekunden, wird das mit der Dauer vermerkt. Hänger sind sonst unsichtbar.
-  - Alle 10 Minuten werden Prozesse und Speicher kurz notiert. So fällt ein schleichend wachsender Speicher auf.
-  - Bildschirme (Auflösung, Skalierung) beim Start.
-  - Update gefunden und Update-Fehler.
-  - „Oberfläche reagiert nicht / wieder“.
+  **Neue Designs für die ganze Oberfläche** (Aussehen › Design, als Kacheln mit Vorschau, je Seite gemerkt)
+  - Klar: dunkle Flächen, Haarlinien, blauer Akzent, Schrift Geist. Folgt den DC-DATA-Designvorgaben.
+  - Glut: warmes Anthrazit, Amber-Akzent, große runde Karten mit leichtem Glas. Angeregt vom offenen Projekt EmberDeck.
+  - Graphit: neutral grau und flach.
+  - Mitternacht: tiefes Blau.
+  - OLED-Schwarz: reines Schwarz mit Linien, spart auf OLED-Bildschirmen Strom.
+  - Klassisch und Ruhig bleiben. Die Kugel behält in jedem Design ihre eigene Farbe.
   
-  **Neu beim Start**
-  - Hat Electron seit dem letzten Start ein neues Absturz-Abbild geschrieben, erscheint das im Fehlerbericht mit dem Hinweis, die Diagnose mitzuschicken.
+  **Neue Fenster-Designs** (Aussehen › Fenster-Designs oder Rechtsklick › Design)
+  - Uhr: Minimal (dünne Ziffern), Retro-LED, Karte.
+  - Wetter: Karte, Eine Zeile.
+  - Notizen: Papier, Klar.
+  - Systemwache: Nur Zahlen, Dünne Linien.
+  
+  **Schrift**
+  - Geist und Geist Mono (SIL Open Font License 1.1) liegen jetzt in Argus bei, Lizenz unter app/fonts/OFL-Geist.txt.
   
   - Veröffentlichung im Testkanal `updates`; Stable bleibt unverändert.
