@@ -79,3 +79,7 @@ Dokumentversion: 1.4 · gilt ab Argus 0.58.24
 - **R-SLIM-1** KI, Stimme, Mining, Gaming, Trading und Fehlerberichte sind abgeschaltet (SLIM in main.js, set-config kann sie nicht wieder einschalten) und in Panel, Reitern, Menüs, Einstellungen und Einrichtung unsichtbar. Test: tests/ui.test.js (R-SLIM-1, R-MENU-2), tests/settings.test.js.
 - **R-SLIM-2** Höchstens je vier Designs, Kugelformen und Farbwelten. Test: tests/designs.test.js, tests/ui.test.js (R-OPT-11, R-DES-1).
 - **R-SET-CARD-1** Einstellungen in der schlanken Version: vier Reiter, Abschnitte als Gruppen-Karten (g-first/g-last runden die Ecken). Test: tests/settings.test.js.
+
+## 0.61.1 – Feinschliff
+- **R-UI-1 (neu)** Einstellungen füllen das Argus-Fenster (Rand ≤ 8 px), Abschnitte als ganze Karten in Spalten (.set-sec). Test: tests/ui.test.js, tests/settings.test.js.
+- **R-MENU-SLIM-1** Rechtsklick- und Tray-Menüs zeigen in der schlanken Version nur Kernpunkte (SLIM_ON in main.js). Das volle Menü prüft tests/menus.test.js (SLIM_ON false).

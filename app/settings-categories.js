@@ -16,7 +16,7 @@ const KEEP = [
   "setBackend", "setCcModel", "ccNote", "setKey", "setAiProv", "setAiModel", "setAiBase", "setAiKey", "setAiShare",
   "setMic", "setMicDev", "setTts", "setVoice", "setVoiceTest", "setMemory",
   // Dienste
-  "setFriendsOn", "setSteamOn", "setSteamKey", "setSteamId", "dcSocialConnect", "dcSocialStatus", "setDiscordOn", "setDiscord", "setDcBot", "dcBotState",
+  "setFriendsOn", "setSteamOn", "setSteamKey", "setSteamId", "setSteamHint", "dcSocialConnect", "dcSocialCancel", "dcSocialDisconnect", "dcSocialStatus", "dcSocialHelp", "setDcOnline", "dcFriendsUnavailable", "setDiscordOn", "setDiscord", "setDcBot", "dcBotState",
   "setOverlay", "setYtFilter", "ytFilterState", "setShareOpen", "setIobUrl", "setIobUser", "setIobPass", "setIobWrite", "setIobMsg",
   // Mining
   "setMiningOn", "setMineAddr", "fmRows", "fmNote", "fmAdd", "setPortalUrl", "setPortalLogin", "setPortalMsg", "setReportOn", "setFmNotify", "setOceanNotify",
@@ -26,8 +26,8 @@ const KEEP = [
 ];
 // 0.61.0 (Argus schlank, body.slim): diese Reiter, Abschnitte und Zeilen gibt es gar nicht mehr, auch nicht unter „Alle“.
 const SLIM_TABS = ["KI und Stimme", "Mining"];
-const SLIM_SECTIONS = ["Fehlerberichte", "Gaming-Seite", "Trading", "Watchlist und Portfolio", "Mining-Seite", "Tagesbriefing"];
-const SLIM_IDS = ["setPagesOn", "setGamingOn", "setTradeOn", "setAutoOpen", "setWakeFront", "setMicFloat", "setAlerts", "setStatusOn", "setScaleAi", "setScaleStrata", "setBallLabels"];
+const SLIM_SECTIONS = ["Fehlerberichte", "Gaming-Seite", "Trading", "Watchlist und Portfolio", "Mining-Seite", "Tagesbriefing", "Smart Home (ioBroker)"];
+const SLIM_IDS = ["setPagesOn", "setGamingOn", "setTradeOn", "setAutoOpen", "setWakeFront", "setMicFloat", "setAlerts", "setStatusOn", "setScaleAi", "setScaleStrata", "setBallLabels", "setIobOn"];
 window.argusSettingsCategories = {
   slim: document.body.classList.contains("slim"),
   // Gibt es den Abschnitt bzw. die Zeile in der schlanken Version nicht mehr?

@@ -286,7 +286,7 @@
       <label class="row">Steam-Freunde anzeigen <input type="checkbox" id="setSteamOn"></label>
       <label class="col">Steam-API-Schlüssel <input type="password" id="setSteamKey" placeholder="leer lassen = unverändert"></label>
       <label class="col">Dein Steam-Profil (Link, Profilname oder SteamID) <input type="text" id="setSteamId" placeholder="https://steamcommunity.com/id/…"></label>
-      <div class="set-note">Schlüssel kostenlos unter steamcommunity.com/dev/apikey holen (Domain: localhost). Profil und Freundesliste müssen öffentlich sein.</div><button class="help-btn" type="button" data-help="steam">So geht’s</button>
+      <div class="set-note" id="setSteamHint">Schlüssel kostenlos unter <a href="#" class="ext-link" data-url="https://steamcommunity.com/dev/apikey">steamcommunity.com/dev/apikey</a> holen (Domain: localhost). Profil und Freundesliste müssen öffentlich sein.</div><button class="help-btn" type="button" data-help="steam">So geht’s</button>
       <h4 data-tab="Freunde und Medien">Discord</h4>
       <p class="set-note" id="dcSocialIntro">Verbinde dein Discord-Konto, um zusätzlich zu den Teilnehmern der Sprachkanäle deine Online-Freunde anzuzeigen.</p>
       <div class="row" style="justify-content:flex-start;gap:12px;flex-wrap:wrap"><button class="btn" type="button" id="dcSocialConnect">Mit Discord verbinden</button><button class="btn" type="button" id="dcSocialCancel" hidden>Anmeldung abbrechen</button><button class="btn" type="button" id="dcSocialDisconnect" disabled>Discord-Konto trennen</button></div>

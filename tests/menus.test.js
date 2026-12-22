@@ -17,7 +17,7 @@ async function run() {
   };
   const native = [];
   const context = { BrowserWindow, ipcMain, screen, path, __dirname: fixture.root,
-    config, win: window, expanded: true, app, setTimeout, process: { platform: process.platform },
+    config, win: window, expanded: true, app, setTimeout, process: { platform: process.platform }, SLIM_ON: false, // prüft die Menü-Mechanik am vollen Menü; die schlanke Fassung prüft ui.test.js
     alive: () => !window.isDestroyed(), logError: e => errors.push(String(e)),
     saveConfig: () => {}, setExpanded: () => {}, rescueWindow: () => {}, toggleVisible: () => {}, checkUpdates: () => {}, openDonate: () => {},
     ytAlive: () => false, twAlive: () => false, ytView: null, twView: null,

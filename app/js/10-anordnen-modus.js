@@ -187,7 +187,8 @@
       r.x = (x - pr.left) / st.aw; r.w = w / st.aw; r.y = (y - pr.top) / st.ah; if (hRes) r.h = h / st.ah;
     }
     showGuides(gx, gy); document.body.classList.add("gridshow");
-    r.w = Math.max(0.12, Math.min(1, r.w)); if (r.h) r.h = Math.max(0.06, Math.min(1, r.h));
+    // Mindestgröße in Pixeln statt 12 % der Panelbreite: auf breiten Bildschirmen ließen sich kleine Fenster (Uhr) sonst nicht kleiner ziehen
+    r.w = Math.max(80 / (st.aw || 1000), Math.min(1, r.w)); if (r.h) r.h = Math.max(32 / (st.ah || 600), Math.min(1, r.h));
     const hh = r.h || st.h0;
     r.x = Math.max(0, Math.min(1 - r.w, r.x)); r.y = Math.max(0, Math.min(1 - Math.min(hh, 1), r.y));
     freeLayout[id] = r; applyLayout();

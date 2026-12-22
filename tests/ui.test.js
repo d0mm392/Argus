@@ -181,8 +181,9 @@ run(async ({ w, ev, wait, check, menus, app }) => {
   await ev(`document.getElementById('settings').hidden=false; true`); await wait(300);
   const tab = await ev(`!![...document.querySelectorAll('#settings button, #settings .tab, #settings [data-tab]')].find(x=>/Fehlerbericht/i.test(x.textContent))`);
   check("R-REP-3 Einstellungen haben den Reiter „Fehlerberichte“", tab, tab);
-  const spacing = await ev(`(()=>{const s=document.getElementById('settings').getBoundingClientRect(); const b=document.querySelector('.brand').getBoundingClientRect(); return Math.round(s.top-b.bottom)})()`);
-  check("R-UI-1 Einstellungen haben Abstand zur oberen Leiste (≥ 8 px)", spacing >= 8, spacing);
+  // 0.61.1: Einstellungen füllen das ganze Argus-Fenster (Domi 22.12.: „soll das ganze Argus Fenster füllen“)
+  const cover = await ev(`(()=>{const s=document.getElementById('settings').getBoundingClientRect(); return [Math.round(s.left), Math.round(s.top), Math.round(innerWidth-s.right), Math.round(innerHeight-s.bottom)]})()`);
+  check("R-UI-1 Einstellungen füllen das Fenster (Rand ≤ 8 px)", cover.every((v) => v >= 0 && v <= 8), cover.join(","));
 
   // R-OPT-1..5: Optik und Interaktion (0.42)
   await click("[data-pg=Start]"); await wait(500);

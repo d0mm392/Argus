@@ -260,6 +260,8 @@
       if (el.classList.contains("set-note") && !el.id) { el.classList.add("clamp"); el.title = "Klick: ganzen Hinweis zeigen"; el.addEventListener("click", () => el.classList.toggle("open")); }
     }
     for (const x of secs) x.tabMin = CAT.minimalTab[x.tab] || x.tab;
+    // Schlanke Version: jeder Abschnitt in einer eigenen Hülle, damit die Karten als Ganzes in Spalten über die volle Fensterbreite laufen
+    if (document.body.classList.contains("slim")) for (const x of secs) { const w = document.createElement("div"); w.className = "set-sec"; x.h.before(w); w.append(x.h, ...x.items); x.wrap = w; }
     // Einfache Ansicht (Standard) oder alle Einstellungen; gemerkt nur auf diesem PC
     let all = false; try { all = localStorage.getItem("argusSetAll") === "1"; } catch {}
     const tabOf = (x) => all ? x.tab : x.tabMin;
@@ -275,7 +277,7 @@
         const vis = x.items.map((el) => !el._gone && (all || el._keep)), show = !x.gone && (all || x.keep);
         const hHit = !!s2 && x.h.textContent.toLowerCase().includes(s2), hits = x.items.map((el, k) => vis[k] && (!s2 || hHit || (el.textContent + " " + (el.dataset.tip || "") + " " + (el.title || "")).toLowerCase().includes(s2)));
         const anyHit = show && (hHit || hits.some(Boolean)), inTab = show && (s2 ? anyHit : tabOf(x) === sel), op = s2 ? true : isOpen(x);
-        x.h.classList.toggle("tab-hidden", !inTab); x.h.classList.toggle("closed", !op); x.h.setAttribute("aria-expanded", String(op));
+        x.h.classList.toggle("tab-hidden", !inTab); x.wrap?.classList.toggle("tab-hidden", !inTab); x.h.classList.toggle("closed", !op); x.h.setAttribute("aria-expanded", String(op));
         x.items.forEach((el, k) => el.classList.toggle("tab-hidden", !inTab || !op || !hits[k]));
         // Gruppen-Karten: erste und letzte sichtbare Zeile eines Abschnitts bekommen die runden Ecken
         const shown = x.items.filter((el) => !el.classList.contains("tab-hidden") && !el.hidden && getComputedStyle(el).display !== "none");
@@ -312,12 +314,12 @@
       });
     }
     // Schalter „Mining in Argus anzeigen“ (erster Abschnitt im Reiter Mining): aus = alles Mining in den Einstellungen verschwindet, nur der Schalter selbst bleibt
-    const master = $("setMiningOn").closest(".set-body > *");
+    const master = $("setMiningOn").closest(".set-sec > *, .set-body > *");
     for (const x of secs) if (x.tab === "Mining") {
       if (x.items.includes(master)) x.items.forEach((el) => { if (el !== master) el.classList.add("mn-off"); });
       else { x.h.classList.add("mn-off"); x.items.forEach((el) => el.classList.add("mn-off")); }
     }
-    $("setPagesOn")?.closest(".set-body > *")?.classList.add("mn-off"); // Mining-Seite ohne Mining ergibt keinen Sinn
+    $("setPagesOn")?.closest(".set-sec > *, .set-body > *")?.classList.add("mn-off"); // Mining-Seite ohne Mining ergibt keinen Sinn
     // Von außen (z. B. leere Freundesliste): Einstellungen an einem Abschnitt öffnen
     window.argusSettingsAt = (title) => {
       const x = secs.find((s) => s.key === title); if (!x) return false;
@@ -376,3 +378,6 @@
   // Ein Klick auf das Fenster nimmt die automatische Verkleinerung zurück
   document.addEventListener("pointerdown", () => { autoExpanded = false; clearTimeout(collapseTimer); });
 
+
+// Links in Hinweistexten (z. B. Steam-Schlüssel) öffnen direkt im Standardbrowser
+document.addEventListener("click", (e) => { const a = e.target.closest?.("a.ext-link[data-url]"); if (!a) return; e.preventDefault(); window.argus.openUrl(a.dataset.url); });

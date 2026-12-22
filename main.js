@@ -257,12 +257,13 @@ function loadConfig() {
 // 0.61.0: Argus schlank (Wunsch 22.12.2026): KI, Stimme, Mining, Gaming, Trading und Fehlerberichte sind abgeschaltet und überall ausgeblendet.
 // Der Code dafür bleibt im Projekt; zum Zurückholen SLIM leeren (und in app/js/00-schlank.js SLIM_UI auf false).
 const SLIM = { backend: "none", strataOn: false, micOnStart: false, voiceOutput: false, briefOn: false, systemAlertsVoice: false, aiLogOn: false,
-  autoOpen: false, wakeFront: false, micFloat: false, statusOn: false, ballLabels: "aus", miningOn: false, pagesOn: false, gamingOn: false, tradeOn: false, crashReport: false };
+  autoOpen: false, wakeFront: false, micFloat: false, statusOn: false, ballLabels: "aus", miningOn: false, pagesOn: false, gamingOn: false, tradeOn: false, crashReport: false, iobOn: false };
+const SLIM_ON = Object.keys(SLIM).length > 0; // Rechtsklick-Menüs zeigen in der schlanken Version nur das Nötigste
 function applySlim(c) {
   Object.assign(c, SLIM);
   c.widgets = mergeWidgets(c.widgets);
   for (const k of ["ai", "aiClaude", "aiLocal", "strata"]) c.widgets[k] = { ...c.widgets[k], on: false };
-  if (c.page && !["Start"].includes(c.page) && ["Mining", "Gaming", "Trading"].includes(c.page)) c.page = "Start";
+  if (c.page && !["Start"].includes(c.page) && ["Mining", "Gaming", "Trading", "Smart Home"].includes(c.page)) c.page = "Start";
 }
 function mergeWidgets(w) {
   const out = {};
@@ -1473,13 +1474,13 @@ function trayMenu() {
     { label: "Kugel ein-/ausblenden", click: () => alive() && win.webContents.send("ctx-action", { a: "tog", v: "ball" }) },
     { label: shareMod?.state().active && shareMod.state().sending ? "Bildschirmübertragung beenden" : "Bildschirm übertragen …", click: () => (shareMod?.state().active && shareMod.state().sending ? shareMod.stopAll() : openShare()) },
     { type: "separator" },
-    { label: "Vergrößern", click: () => setSize(config.size * 1.2) },
+    ...(SLIM_ON ? [] : [{ label: "Vergrößern", click: () => setSize(config.size * 1.2) },
     { label: "Verkleinern", click: () => setSize(config.size / 1.2) },
     { label: "Größe  (oder Strg + Mausrad, oder Ecke ziehen)", submenu: [size("Klein", 240), size("Mittel", 320), size("Groß", 440), size("Sehr groß", 600), size("Riesig", 800)] },
-    { label: "Ecke", submenu: [corner("Oben links", "top-left"), corner("Oben rechts", "top-right"), corner("Unten links", "bottom-left"), corner("Unten rechts", "bottom-right")] },
+    { label: "Ecke", submenu: [corner("Oben links", "top-left"), corner("Oben rechts", "top-right"), corner("Unten links", "bottom-left"), corner("Unten rechts", "bottom-right")] }]),
     { label: "Mit Windows starten", type: "checkbox", checked: config.autostart, click: (i) => { config.autostart = i.checked; saveConfig(); applyAutostart(); } },
-    { label: "Konfigurationsdatei öffnen", click: () => shell.openPath(CONFIG_PATH) },
-    { label: "Einstellungen neu laden", click: () => { loadConfig(); win?.webContents.reload(); } },
+    ...(SLIM_ON ? [] : [{ label: "Konfigurationsdatei öffnen", click: () => shell.openPath(CONFIG_PATH) },
+    { label: "Einstellungen neu laden", click: () => { loadConfig(); win?.webContents.reload(); } }]),
     { type: "separator" },
     { label: "Beenden", click: () => app.quit() },
   ]);
@@ -1636,6 +1637,11 @@ ipcMain.on("ctx-menu", (e, s = {}) => {
   if (tg?.kind === "ball") {
     t.push({ label: "2D-Darstellung (flach)", type: "checkbox", checked: !!o.flat, click: set("flat", !o.flat) });
     t.push({ label: "Form", submenu: pairs(o.shapes).map(([k, l]) => ({ label: l, type: "radio", checked: o.shape === k, click: set("shape", k) })) });
+    if (SLIM_ON) { // 0.61 schlank: nur das Wichtigste, Farben = die vier Farbwelten
+      t.push({ label: "Farbe", submenu: [["Cyber", 188], ["Lava", 8], ["Wald", 150], ["Gold", 45]].map(([l, h]) => ({ label: l, type: "radio", checked: Math.abs(((Number(o.hue) || 0) - h + 540) % 360 - 180) < 8, click: set("hue", h) })) });
+      t.push({ label: "Glühen", submenu: levels("glow", o.glow, [[0, "Aus"], [0.5, "Schwach"], [1, "Normal"], [1.8, "Stark"]]) });
+      t.push({ label: "Drehtempo", submenu: levels("spin", o.spin, [[0, "Steht"], [0.5, "Langsam"], [1, "Normal"], [2, "Schnell"]]) });
+    } else {
     t.push({ label: "Farbe", submenu: [
       ...[["Blau", 210], ["Cyan", 185], ["Türkis", 165], ["Grün", 140], ["Limette", 75], ["Gold", 45], ["Orange", 25], ["Rot", 355], ["Pink", 320], ["Violett", 275]].map(([l, h]) => ({ label: l, type: "radio", checked: Math.abs(((Number(o.hue) || 0) - h + 540) % 360 - 180) < 8, click: set("hue", h) })),
       { type: "separator" },
@@ -1657,6 +1663,7 @@ ipcMain.on("ctx-menu", (e, s = {}) => {
       { label: "Struktur: Dichte", submenu: levels("dens", o.dens, [[0.5, "Locker"], [1, "Normal"], [1.5, "Dicht"], [2, "Sehr dicht"]]) },
       { label: "Struktur: 3D-Tiefe", submenu: levels("look3d", o.look3dK, [[0, "Aus"], [35, "Normal"], [70, "Stark"], [100, "Maximal"]]) },
       { label: "Rand der Form", type: "checkbox", checked: o.rim !== false, click: set("rim", o.rim === false) });
+    }
     t.push({ type: "separator" }, { label: fl.ball === false ? "Kugel einblenden" : "Kugel ausblenden", danger: fl.ball !== false, click: act("tog", "ball") });
     more(); return showStyledMenu(t, s.vars, "Kugel");
   }
@@ -1669,9 +1676,9 @@ ipcMain.on("ctx-menu", (e, s = {}) => {
   if (tg?.kind === "rings") {
     t.push({ label: "Darstellung", submenu: pairs(o.ringStyles).map(([k, l]) => ({ label: l, type: "radio", checked: o.ringStyle === k, click: set("ringstyle", k) })) });
     t.push({ label: "Größe", submenu: levels("ringsize", o.ringSize, [[0.6, "Klein"], [0.85, "Etwas kleiner"], [1, "Normal"], [1.3, "Groß"], [1.7, "Sehr groß"]]) });
-    t.push({ label: "Neigung (3D)", submenu: [["Gerade", [0, 0]], ["Nach hinten", [35, 0]], ["Nach vorn", [-35, 0]], ["Nach links gedreht", [0, -35]], ["Nach rechts gedreht", [0, 35]]].map(([l, v]) => ({ label: l, type: "radio", checked: Math.abs((o.tiltX || 0) - v[0]) < 8 && Math.abs((o.tiltY || 0) - v[1]) < 8, click: set("ringtilt", v) })) });
+    if (!SLIM_ON) t.push({ label: "Neigung (3D)", submenu: [["Gerade", [0, 0]], ["Nach hinten", [35, 0]], ["Nach vorn", [-35, 0]], ["Nach links gedreht", [0, -35]], ["Nach rechts gedreht", [0, 35]]].map(([l, v]) => ({ label: l, type: "radio", checked: Math.abs((o.tiltX || 0) - v[0]) < 8 && Math.abs((o.tiltY || 0) - v[1]) < 8, click: set("ringtilt", v) })) });
     t.push({ label: "Farbe", submenu: [{ label: "CPU blau, GPU grün, RAM lila", type: "radio", checked: !o.ringMono, click: set("ringmono", false) }, { label: "Alles in der Grundfarbe", type: "radio", checked: !!o.ringMono, click: set("ringmono", true) }] });
-    { const w = (config.winStyle || {}).rings || {}; t.push({ label: "Transparenz", submenu: [100, 90, 80, 70, 60, 50, 40, 30, 20].map((a) => ({ label: a === 100 ? "Deckend (100 %)" : a + " %", type: "radio", checked: (w.op ?? 100) === a, click: act("ws", { id: "rings", k: "op", v: a }) })) }); }
+    if (!SLIM_ON) { const w = (config.winStyle || {}).rings || {}; t.push({ label: "Transparenz", submenu: [100, 90, 80, 70, 60, 50, 40, 30, 20].map((a) => ({ label: a === 100 ? "Deckend (100 %)" : a + " %", type: "radio", checked: (w.op ?? 100) === a, click: act("ws", { id: "rings", k: "op", v: a }) })) }); }
     t.push({ type: "separator" }, { label: "Last-Anzeige ausblenden", danger: true, click: set("ringoff", true) });
     more(); return showStyledMenu(t, s.vars, "CPU · GPU · RAM");
   }
@@ -1684,19 +1691,21 @@ ipcMain.on("ctx-menu", (e, s = {}) => {
   if (tg?.kind === "who") { t.push({ label: "„Claude · Lokal“ ausblenden", danger: true, click: act("tog", "ai") }); more(); return showStyledMenu(t, s.vars, "Claude · Lokal"); }
   if (tg?.kind === "strata") { t.push({ label: "Strata-Knopf ausblenden", danger: true, click: act("tog", "strata") }); more(); return showStyledMenu(t, s.vars, "Strata"); }
   if (tg?.kind === "blk" && typeof tg.id === "string") {
-    if (["tMkt", "tWatch", "tPort"].includes(tg.id)) t.push({ label: "Krypto hinzufügen", click: act("tradeadd", "c") }, { label: "Aktie hinzufügen", click: act("tradeadd", "s") }, { label: "Position im Portfolio", click: act("tradeadd", "pos") }, { label: "Trading-Einstellungen", click: act("settings", null, true) }, { type: "separator" });
+    if (!SLIM_ON && ["tMkt", "tWatch", "tPort"].includes(tg.id)) t.push({ label: "Krypto hinzufügen", click: act("tradeadd", "c") }, { label: "Aktie hinzufügen", click: act("tradeadd", "s") }, { label: "Position im Portfolio", click: act("tradeadd", "pos") }, { label: "Trading-Einstellungen", click: act("settings", null, true) }, { type: "separator" });
     if (LOOKS[tg.id]) { const cur = (config.looks || {})[tg.id] || ""; t.push({ label: "Design", submenu: LOOKS[tg.id][1].map(([k, l]) => ({ label: l, type: "radio", checked: cur === k, click: act("look", { id: tg.id, v: k }) })) }, { type: "separator" }); }
     { // Stil je Fenster: Deckkraft in Prozent, Textfarbe, Schrift (gilt für jedes Fenster und die Freundeslisten)
       const w = (config.winStyle || {})[tg.id] || {}, set = (k, v) => act("ws", { id: tg.id, k, v });
-      t.push({ label: "Hintergrund", submenu: [101, 100, 90, 80, 70, 60, 50, 40, 30, 20, 10, 0].map((a) => ({ label: a === 101 ? "Voll deckend (100 %)" : a === 100 ? "Standard (leicht durchscheinend)" : a === 0 ? "Durchsichtig (0 %)" : a + " %", type: "radio", checked: a === 101 ? w.a === 100 : a === 100 ? w.a == null : w.a === a, click: set("a", a) })) },
+      if (SLIM_ON) t.push({ label: "Hintergrund", submenu: [101, 100, 60, 30, 0].map((a) => ({ label: a === 101 ? "Deckend" : a === 100 ? "Standard" : a === 0 ? "Durchsichtig" : a + " %", type: "radio", checked: a === 101 ? w.a === 100 : a === 100 ? w.a == null : w.a === a, click: set("a", a) })) });
+      else t.push({ label: "Hintergrund", submenu: [101, 100, 90, 80, 70, 60, 50, 40, 30, 20, 10, 0].map((a) => ({ label: a === 101 ? "Voll deckend (100 %)" : a === 100 ? "Standard (leicht durchscheinend)" : a === 0 ? "Durchsichtig (0 %)" : a + " %", type: "radio", checked: a === 101 ? w.a === 100 : a === 100 ? w.a == null : w.a === a, click: set("a", a) })) },
         { label: "Textfarbe", submenu: [{ label: "Standard", type: "radio", checked: !w.wt, click: set("wt", false) }, { label: "Weiß", type: "radio", checked: !!w.wt, click: set("wt", true) }] },
         { label: "Schrift", submenu: [["", "Standard"], ...["Segoe UI", "Bahnschrift", "Calibri", "Verdana", "Tahoma", "Trebuchet MS", "Georgia", "Consolas", "Cascadia Mono", "Courier New", "Arial"].map((f) => [f, f])].map(([f, l]) => ({ label: l, type: "radio", checked: (w.font || "") === f, click: set("font", f) })) });
-      if (tg.id === "sys") t.push({ label: "Punkte vor Programmen", submenu: [["", "Farbig"], ["weiss", "Weiß"], ["aus", "Aus"]].map(([k, l]) => ({ label: l, type: "radio", checked: (w.dots || "") === k, click: set("dots", k) })) },
+      if (tg.id === "sys" && !SLIM_ON) t.push({ label: "Punkte vor Programmen", submenu: [["", "Farbig"], ["weiss", "Weiß"], ["aus", "Aus"]].map(([k, l]) => ({ label: l, type: "radio", checked: (w.dots || "") === k, click: set("dots", k) })) },
         { label: "Balken", submenu: [["", "Farbig"], ["weiss", "Weiß"]].map(([k, l]) => ({ label: l, type: "radio", checked: (w.bars || "") === k, click: set("bars", k) })) });
       t.push({ type: "separator" });
     }
     if (/^friends/.test(tg.id)) { more(); return showStyledMenu(t, s.vars, String(tg.name || "Fenster").slice(0, 30)); }
-    t.push({ label: "Nach vorn holen", click: act("blkfront", tg.id) }, { label: "Nach hinten legen", click: act("blkback", tg.id) }, { type: "separator" }, { label: `„${String(tg.name || "").slice(0, 30)}“ ausblenden`, danger: true, click: act("hideblk", tg.id) });
+    if (!SLIM_ON) t.push({ label: "Nach vorn holen", click: act("blkfront", tg.id) }, { label: "Nach hinten legen", click: act("blkback", tg.id) }, { type: "separator" });
+    t.push({ label: `„${String(tg.name || "").slice(0, 30)}“ ausblenden`, danger: true, click: act("hideblk", tg.id) });
     more(); return showStyledMenu(t, s.vars, String(tg.name || "Fenster").slice(0, 30));
   }
   // Menü auf freier Fläche: nach Aufgaben gebündelt, jeder Eintrag nur an einer Stelle
@@ -1712,7 +1721,7 @@ ipcMain.on("ctx-menu", (e, s = {}) => {
   t.push({ label: "Anzeigen", submenu: [
     { label: "Kugel", type: "checkbox", checked: fl.ball !== false, click: act("tog", "ball") },
     wchk("apps", "Laufende Programme"),
-    { label: "Mini-Widget: alle Anzeigen", type: "checkbox", checked: !!fl.mini, click: act("tog", "mini") },
+    SLIM_ON ? null : { label: "Mini-Widget: alle Anzeigen", type: "checkbox", checked: !!fl.mini, click: act("tog", "mini") },
   ].filter(Boolean) });
   // Messwerte (Buttons): ohne Daten bleibt ein Eintrag ausgegraut und ist nur zum Ausschalten wählbar
   const meas = btns.filter((b) => !own.includes(b[0]));
@@ -1726,7 +1735,7 @@ ipcMain.on("ctx-menu", (e, s = {}) => {
     { label: "Discord-Sprachkanäle", type: "checkbox", checked: !!fl.discord, click: act("tog", "discord") },
     { type: "separator" }, { label: "Einrichten …", click: act("settings", null, true) },
   ] });
-  t.push({ label: "Darstellung im Hintergrund", submenu: [
+  if (!SLIM_ON) t.push({ label: "Darstellung im Hintergrund", submenu: [
     { label: "Energiesparend", type: "radio", checked: config.backgroundPresentation === "eco", click: () => { config.backgroundPresentation = "eco"; saveConfig(); backgroundPresentationController?.setMode("eco"); } },
     { label: "Flüssig", type: "radio", checked: config.backgroundPresentation !== "eco", click: () => { config.backgroundPresentation = "fluid"; saveConfig(); backgroundPresentationController?.setMode("fluid"); } }
   ] });
@@ -1739,20 +1748,20 @@ ipcMain.on("ctx-menu", (e, s = {}) => {
     ...(expanded && fl.ballCovered ? [{ type: "separator" }, { label: "Kugel wieder sichtbar machen", click: act("orbshow") }] : []),
     ...(expanded && hid.length ? [{ type: "separator" }, ...hid.map(([id, n]) => ({ label: "Einblenden: " + n, click: act("unhide", id) })), ...(hid.length > 1 ? [{ label: "Alle einblenden", click: act("unhide", "*") }] : [])] : []),
   ] });
-  if (expanded) {
+  if (expanded && !SLIM_ON) {
     const profs = Array.isArray(s.profs) ? s.profs.filter((n) => typeof n === "string").slice(0, 10) : [];
     t.push({ label: "Profil laden", enabled: profs.length > 0, submenu: profs.length ? profs.map((n) => ({ label: n, click: act("profile", n) })) : undefined });
   }
   const skins = Array.isArray(s.skins) ? s.skins.filter((n) => typeof n === "string").slice(0, 30) : [];
-  if (skins.length) t.push({ label: "Skin", submenu: skins.map((n) => ({ label: n, type: "radio", checked: config.skin === n, click: act("skin", n) })) });
+  if (skins.length && !SLIM_ON) t.push({ label: "Skin", submenu: skins.map((n) => ({ label: n, type: "radio", checked: config.skin === n, click: act("skin", n) })) });
   if (expanded) t.push({ label: "Layout", submenu: [
     { label: "Anordnung zurücksetzen", click: act("reset") },
     ...(process.platform !== "darwin" ? [{ type: "separator" }, { label: "Aussparung aktiv", type: "checkbox", checked: !!config.holeOn, click: act("holetoggle") }, { label: "Aussparung neu anordnen …", click: act("holeplace") }] : []),
   ] });
   t.push({ type: "separator" },
     { label: "Fenster zurückholen (mittig, Standardgröße)", click: rescueWindow },
-    { label: "Nach Updates suchen", click: () => { checkUpdates(); win.webContents.send("notice", "Suche nach Updates …"); } },
-    { label: "Argus unterstützen (Spenden)", click: () => openDonate() },
+    ...(SLIM_ON ? [] : [{ label: "Nach Updates suchen", click: () => { checkUpdates(); win.webContents.send("notice", "Suche nach Updates …"); } },
+    { label: "Argus unterstützen (Spenden)", click: () => openDonate() }]),
     { label: "Ausblenden  (Strg+Umschalt+J holt mich zurück)", click: toggleVisible },
     { label: "Beenden", click: () => app.quit() });
   showStyledMenu(t, s.vars, s.title);

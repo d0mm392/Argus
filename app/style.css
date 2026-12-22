@@ -630,7 +630,7 @@ body.pg-gaming:not(.free) #game { order: -1; }
 .set-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 14px 0; }
 .set-tabs button { font: 600 0.72rem var(--f-body); color: var(--ink-dim); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
 .set-tabs button[aria-selected="true"] { color: var(--ink); border-color: var(--accent); background: hsl(var(--win-h) 60% 50% / 0.15); }
-.set-body > .tab-hidden { display: none !important; }
+.set-body > .tab-hidden, .set-sec > .tab-hidden, .set-sec.tab-hidden { display: none !important; }
 .set-body { overflow-y: auto; padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 8px; user-select: none; }
 .set-body h4 { margin: 10px 0 0; font: 600 0.68rem var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
 .settings .set-body h4 { cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 6px 0 4px; border-bottom: 1px solid var(--line); }
@@ -1110,24 +1110,46 @@ body:is([data-design="klar"], [data-design="glut"], [data-design="graphit"], [da
 /* ---- 0.61: Argus schlank (body.slim) ---- */
 /* KI, Stimme, Gaming, Trading, Mining und Fehlerberichte sind abgeschaltet: ihre Teile verschwinden überall */
 body.slim :is(#proc, #log, #aiLog, #chatGrip, #transcript, #askForm, #briefBtn, #pill, .who, .strata-float, .mic-float, #game, #tMkt, #tWatch, #tPort, #tAdd, #setChangelog) { display: none !important; }
-body.slim .pages button:is([data-pg="Mining"], [data-pg="Gaming"], [data-pg="Trading"]) { display: none !important; }
+body.slim .pages button:is([data-pg="Mining"], [data-pg="Gaming"], [data-pg="Trading"], [data-pg="Smart Home"]) { display: none !important; }
 body.slim .setup :is(details.su-acc:has(#suMineAddr), details.su-acc:has(#suFmClient), label:has(#suCrash), label:has(#suVoiceRobot), label:has(#suWake), #suVoiceBox) { display: none !important; }
 body.slim .setup [data-step="4"] h4.win-only, body.slim .setup [data-step="4"] h4.win-only + .set-note { display: none !important; }
 
 /* Einstellungen als ruhige Gruppen-Karten: Abschnittstitel klein darüber, Zeilen auf einer Fläche mit Haarlinien dazwischen */
 body.slim .set-body { gap: 0; padding: 4px 24px 40px; }
-body.slim .set-body > * { flex-shrink: 0; width: 100%; max-width: 680px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
-body.slim .settings .set-body > h4 { margin-top: 26px; margin-bottom: 8px; padding: 0 14px; border: 0; font: 600 0.82rem var(--f-body); letter-spacing: 0; text-transform: none; color: var(--ink-dim); cursor: default; }
-body.slim:not(.set-all) .settings .set-body > h4::before { display: none; }
-body.slim.set-all .settings .set-body > h4 { cursor: pointer; }
-body.slim .settings .set-body > h4:first-of-type { margin-top: 12px; }
-body.slim .set-body > :not(h4) { margin-top: 0; margin-bottom: 0; padding: 11px 14px; background: color-mix(in srgb, var(--ink) 5%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--ink) 9%, transparent); }
-body.slim .set-body > .g-first { border-top-left-radius: 12px; border-top-right-radius: 12px; }
-body.slim .set-body > .g-last { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; border-bottom: 0; }
+body.slim .set-sec > * { flex-shrink: 0; width: 100%; max-width: 680px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+body.slim .settings .set-sec > h4 { margin-top: 26px; margin-bottom: 8px; padding: 0 14px; border: 0; font: 600 0.82rem var(--f-body); letter-spacing: 0; text-transform: none; color: var(--ink-dim); cursor: default; }
+body.slim:not(.set-all) .settings .set-sec > h4::before { display: none; }
+body.slim.set-all .settings .set-sec > h4 { cursor: pointer; }
+body.slim .settings .set-sec > h4:first-of-type { margin-top: 12px; }
+body.slim .set-sec > :not(h4) { margin-top: 0; margin-bottom: 0; padding: 11px 14px; background: color-mix(in srgb, var(--ink) 5%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--ink) 9%, transparent); }
+body.slim .set-sec > .g-first { border-top-left-radius: 12px; border-top-right-radius: 12px; }
+body.slim .set-sec > .g-last { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; border-bottom: 0; }
 body.slim .set-body .row, body.slim .set-body .col { max-width: 680px; min-height: 24px; }
-body.slim .set-body > .set-note { font-size: 0.78rem; color: var(--ink-dim); }
-body.slim .set-body > .set-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+body.slim .set-sec > .set-note { font-size: 0.78rem; color: var(--ink-dim); }
+body.slim .set-sec > .set-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 body.slim .set-tabs { justify-content: center; }
-body.slim .set-body > :is(.design-pick, .pal-pick, .shape-pick) { max-width: 680px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-body.slim .set-body > .pal-pick button { width: auto; min-width: 0; }
+body.slim .set-sec > :is(.design-pick, .pal-pick, .shape-pick) { max-width: 680px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+body.slim .set-sec > .pal-pick button { width: auto; min-width: 0; }
 body.slim .set-body :is(textarea, input[type=text], input[type=password], input[type=search]) { border-radius: 8px; }
+.set-note a.ext-link { color: var(--accent, #5ab4ff); text-decoration: underline; cursor: pointer; }
+body.slim #iob { display: none !important; }
+/* 0.61.1: Einstellungen füllen das ganze Argus-Fenster, Abschnitte laufen als Karten in Spalten über die volle Breite */
+body.slim .settings { inset: 6px; z-index: 60; background: linear-gradient(var(--win-solid), var(--win-solid)), #05080d; }
+body.slim #backend { display: none !important; }
+body.slim .set-body { display: block; columns: 3 400px; column-gap: 28px; padding: 4px 28px 40px; }
+body.slim .set-sec { break-inside: avoid; padding-top: 22px; }
+body.slim .set-sec > * { max-width: none; }
+body.slim .settings .set-sec > h4, body.slim .settings .set-sec > h4:first-of-type { margin-top: 0; }
+body.slim .set-sec .row, body.slim .set-sec .col { max-width: none; }
+body.slim .set-sec > :is(.design-pick, .pal-pick, .shape-pick) { max-width: none; }
+.set-note a.ext-link { color: var(--accent, #5ab4ff); text-decoration: underline; cursor: pointer; }
+/* 0.61.1: YouTube ohne Rahmen und ohne Hintergrundfläche, nur das Video (Steuerleiste erscheint beim Darüberfahren) */
+body.slim #yt { border-color: transparent !important; background-color: transparent !important; box-shadow: none !important; }
+body.slim #yt .yt-head { opacity: 0; transition: opacity 0.2s; } body.slim #yt:hover .yt-head { opacity: 1; }
+/* 0.61.1: lebendige Wortmarke – ein Lichtstreif in der Akzentfarbe läuft langsam durch ARGUS, dazu leises Atmen (taste-skill-ignore: bewusste Ausnahme nur für die Wortmarke) */
+body.slim .brand b { background: linear-gradient(100deg, var(--ink) 0%, var(--ink) 38%, var(--accent, #5fd4ff) 50%, var(--ink) 62%, var(--ink) 100%); background-size: 320% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: argusSweep 8s ease-in-out infinite, argusBreath 6s ease-in-out infinite; }
+@keyframes argusSweep { 0% { background-position: 100% 0; } 55%, 100% { background-position: 0% 0; } }
+@keyframes argusBreath { 0%, 100% { filter: drop-shadow(0 0 0 transparent); } 50% { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--accent, #5fd4ff) 50%, transparent)); } }
+body.slim.eco-calm .brand b, body.slim.reduce-animations .brand b { animation: none; }
+@media (prefers-reduced-motion: reduce) { body.slim .brand b { animation: none; } }
+body.slim #notice { display: none !important; } /* 0.61.1: keine gelbe Hinweiszeile mehr */
