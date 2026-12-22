@@ -253,7 +253,7 @@
   function setBotStatus() {
     const el = $("dcBotState"); if (!el) return;
     const n = bot.guilds.length;
-    el.textContent = bot.status === "aus" ? "Kein Bot: Kamera und Live werden nicht angezeigt. Anleitung in ANLEITUNG.md, Abschnitt Discord-Bot."
+    el.textContent = bot.status === "aus" ? "Kein Bot: Kamera und Live werden nicht angezeigt. Bot anlegen unter discord.com/developers/applications (Link oben), Token hier eintragen."
       : bot.status.startsWith("verbunden") ? `Bot ${bot.status}, auf ${n} Server${n === 1 ? "" : "n"}. ` : "Bot: " + bot.status + " ";
     if (bot.invite && bot.status.startsWith("verbunden")) {
       const a = document.createElement("a"); a.href = "#"; a.textContent = "Auf einen Server einladen"; a.style.color = "#8ff0c0";

@@ -26,7 +26,7 @@ const KEEP = [
 ];
 // 0.61.0 (Argus schlank, body.slim): diese Reiter, Abschnitte und Zeilen gibt es gar nicht mehr, auch nicht unter „Alle“.
 const SLIM_TABS = ["KI und Stimme", "Mining"];
-const SLIM_SECTIONS = ["Fehlerberichte", "Gaming-Seite", "Trading", "Watchlist und Portfolio", "Mining-Seite", "Tagesbriefing", "Smart Home (ioBroker)"];
+const SLIM_SECTIONS = ["Fehlerberichte", "Gaming-Seite", "Trading", "Watchlist und Portfolio", "Mining-Seite", "Tagesbriefing", "Smart Home (ioBroker)", "Freundesliste", "Discord-Overlay"];
 const SLIM_IDS = ["setPagesOn", "setGamingOn", "setTradeOn", "setAutoOpen", "setWakeFront", "setMicFloat", "setAlerts", "setStatusOn", "setScaleAi", "setScaleStrata", "setBallLabels", "setIobOn"];
 window.argusSettingsCategories = {
   slim: document.body.classList.contains("slim"),

@@ -1147,10 +1147,13 @@ body.slim .set-sec > :is(.design-pick, .pal-pick, .shape-pick) { max-width: none
 body.slim #yt { border-color: transparent !important; background-color: transparent !important; box-shadow: none !important; }
 body.slim #yt .yt-head { opacity: 0; transition: opacity 0.2s; } body.slim #yt:hover .yt-head { opacity: 1; }
 /* 0.61.1: lebendige Wortmarke – ein Lichtstreif in der Akzentfarbe läuft langsam durch ARGUS, dazu leises Atmen (taste-skill-ignore: bewusste Ausnahme nur für die Wortmarke) */
-body.slim .brand b { background: linear-gradient(100deg, var(--ink) 0%, var(--ink) 38%, var(--accent, #5fd4ff) 50%, var(--ink) 62%, var(--ink) 100%); background-size: 320% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: argusSweep 8s ease-in-out infinite, argusBreath 6s ease-in-out infinite; }
-@keyframes argusSweep { 0% { background-position: 100% 0; } 55%, 100% { background-position: 0% 0; } }
-@keyframes argusBreath { 0%, 100% { filter: drop-shadow(0 0 0 transparent); } 50% { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--accent, #5fd4ff) 50%, transparent)); } }
+body.slim .brand b { background: linear-gradient(100deg, var(--ink) 0%, var(--ink) 25%, color-mix(in srgb, var(--accent, #5fd4ff) 55%, var(--ink)) 50%, var(--ink) 75%, var(--ink) 100%); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: argusSweep 16s ease-in-out infinite alternate; }
+@keyframes argusSweep { from { background-position: 100% 0; } to { background-position: 0% 0; } }
 body.slim.eco-calm .brand b, body.slim.reduce-animations .brand b { animation: none; }
 @media (prefers-reduced-motion: reduce) { body.slim .brand b { animation: none; } }
 body.slim #notice { display: none !important; } /* 0.61.1: keine gelbe Hinweiszeile mehr */
 body.slim .set-sec button.btn:disabled { opacity: .45; cursor: default; }
+.set-body a.ext-link { color: var(--accent, #5ab4ff); text-decoration: underline; cursor: pointer; }
+/* 0.61.2: Ecken-Griffe unsichtbar (Ziehen an der Ecke geht weiter, Markierung nur beim Darüberfahren); Zeilen ohne Untertitel */
+body.slim .fgrip::after { opacity: 0; transition: opacity 0.15s; } body.slim .fgrip:hover::after { opacity: 1; }
+.friends .f.nosub small { display: none; }

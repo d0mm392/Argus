@@ -284,7 +284,7 @@
       <div class="set-note" id="socialNote"></div>
       <h4 data-tab="Freunde und Medien">Steam</h4>
       <label class="row">Steam-Freunde anzeigen <input type="checkbox" id="setSteamOn"></label>
-      <label class="col">Steam-API-Schlüssel <input type="password" id="setSteamKey" placeholder="leer lassen = unverändert"></label>
+      <label class="col"><span>Steam-API-Schlüssel · <a href="#" class="ext-link" data-url="https://steamcommunity.com/dev/apikey">kostenlos holen</a></span> <input type="password" id="setSteamKey" placeholder="leer lassen = unverändert"></label>
       <label class="col">Dein Steam-Profil (Link, Profilname oder SteamID) <input type="text" id="setSteamId" placeholder="https://steamcommunity.com/id/…"></label>
       <div class="set-note" id="setSteamHint">Schlüssel kostenlos unter <a href="#" class="ext-link" data-url="https://steamcommunity.com/dev/apikey">steamcommunity.com/dev/apikey</a> holen (Domain: localhost). Profil und Freundesliste müssen öffentlich sein.</div><button class="help-btn" type="button" data-help="steam">So geht’s</button>
       <h4 data-tab="Freunde und Medien">Discord</h4>
@@ -301,7 +301,7 @@
       <div class="set-note">Sprachkanäle per Server-Widget: Servereinstellungen → Beteiligung → Server-Widget aktivieren. Diese Serverdaten sind keine persönliche Freundesliste und funktionieren unabhängig von deiner Kontoverknüpfung.</div><button class="help-btn" type="button" data-help="discordServer">So geht’s</button>
       <label class="col">Dein Name auf den Servern (wie er im Sprachkanal steht) <input type="text" id="setDcName" placeholder="z. B. OnkelDom"></label>
       <label class="col">Private Sprachkanäle (je Zeile: Name und Link) <textarea id="setDcExtra" rows="3" placeholder="Gray Zone https://discord.com/channels/…/…"></textarea></label>
-      <label class="col">Eigener Discord-Bot (Token) <input type="password" id="setDcBot" placeholder="noch keiner eingetragen"></label>
+      <label class="col"><span>Eigener Discord-Bot (Token) · <a href="#" class="ext-link" data-url="https://discord.com/developers/applications">Bot anlegen</a></span> <input type="password" id="setDcBot" placeholder="noch keiner eingetragen"></label>
       <div class="set-note" id="dcBotState"></div><button class="help-btn" type="button" data-help="discordBot">So geht’s</button>
       <label class="row">Kamera, Live, stumm und taub neben den Namen zeigen (braucht den Bot) <input type="checkbox" id="setDcIcons"></label>
       <div class="set-note">Das Server-Widget zeigt nur öffentliche Kanäle. Private Kanäle hier eintragen: in Discord Rechtsklick auf den Kanal → „Link kopieren“. Argus liest sie dann über StreamKit mit.</div>

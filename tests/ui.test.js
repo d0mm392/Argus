@@ -73,11 +73,12 @@ run(async ({ w, ev, wait, check, menus, app }) => {
   // R-MENU-4: Eintrag zweimal anklicken (Menü bleibt offen) schaltet aus und wieder ein
   await click("[data-pg=Start]"); await wait(600);
   await ev(`document.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:window.innerWidth-12,clientY:Math.round(window.innerHeight/2)})); true`); await wait(2200);
-  const mw4 = menus()[0]; await mw4.webContents.executeJavaScript(`[...document.querySelectorAll('#m button')].find(x=>x.textContent.trim().startsWith('Freundesliste')).dispatchEvent(new PointerEvent('pointerenter'))`); await wait(1500);
-  const sw4 = menus().find((x) => x !== mw4); const tg = `[...document.querySelectorAll('#m button')].find(b=>b.textContent.includes('Freundesliste anzeigen')).click()`;
-  const fr = () => ev(`window.argus.getConfig().then(c=>c.widgets?.friends?.on!==false)`);
-  const f0 = await fr(); await sw4.webContents.executeJavaScript(tg); await wait(700); const f1 = await fr(); await sw4.webContents.executeJavaScript(tg); await wait(700); const f2 = await fr();
-  check("R-MENU-4 Freundesliste per Menü aus und wieder an", f0 === true && f1 === false && f2 === true, { f0, f1, f2 });
+  // 0.61.2: Steam- und Discord-Liste stehen direkt im Menü (kein Untermenü „Freundesliste“ mehr)
+  const mw4 = menus()[0]; const tg = `[...document.querySelectorAll('#m button')].find(b=>b.textContent.includes('Steam-Liste')).click()`;
+  const fr = () => ev(`window.argus.getConfig().then(c=>!!c.steamOn)`);
+  const hasDc = await mw4.webContents.executeJavaScript(`[...document.querySelectorAll('#m button')].some(b=>b.textContent.includes('Discord-Liste'))`);
+  const f0 = await fr(); await mw4.webContents.executeJavaScript(tg); await wait(700); const f1 = await fr(); await mw4.webContents.executeJavaScript(tg); await wait(700); const f2 = await fr();
+  check("R-MENU-4 Steam-Liste per Menü aus und wieder an, Discord-Liste vorhanden", hasDc && f0 !== f1 && f2 === f0, { hasDc, f0, f1, f2 });
   for (const x of menus()) x.close(); await wait(400);
 
   // R-DLG-1: Dialoge sind bedienbar (Mitte des Dialogs liegt wirklich oben, Abbrechen und × schließen)

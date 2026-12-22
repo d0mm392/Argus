@@ -258,7 +258,7 @@ function loadConfig() {
 // 0.61.0: Argus schlank (Wunsch 22.12.2026): KI, Stimme, Mining, Gaming, Trading und Fehlerberichte sind abgeschaltet und überall ausgeblendet.
 // Der Code dafür bleibt im Projekt; zum Zurückholen SLIM leeren (und in app/js/00-schlank.js SLIM_UI auf false).
 const SLIM = { backend: "none", strataOn: false, micOnStart: false, voiceOutput: false, briefOn: false, systemAlertsVoice: false, aiLogOn: false,
-  autoOpen: false, wakeFront: false, micFloat: false, statusOn: false, ballLabels: "aus", miningOn: false, pagesOn: false, gamingOn: false, tradeOn: false, crashReport: false, iobOn: false };
+  autoOpen: false, wakeFront: false, micFloat: false, statusOn: false, ballLabels: "aus", miningOn: false, pagesOn: false, gamingOn: false, tradeOn: false, crashReport: false, iobOn: false, voiceOverlay: false };
 const SLIM_ON = Object.keys(SLIM).length > 0; // Rechtsklick-Menüs zeigen in der schlanken Version nur das Nötigste
 function applySlim(c) {
   Object.assign(c, SLIM);
@@ -1704,7 +1704,7 @@ ipcMain.on("ctx-menu", (e, s = {}) => {
         { label: "Balken", submenu: [["", "Farbig"], ["weiss", "Weiß"]].map(([k, l]) => ({ label: l, type: "radio", checked: (w.bars || "") === k, click: set("bars", k) })) });
       t.push({ type: "separator" });
     }
-    if (/^friends/.test(tg.id)) { more(); return showStyledMenu(t, s.vars, String(tg.name || "Fenster").slice(0, 30)); }
+    if (/^friends/.test(tg.id)) { if (SLIM_ON) t.push({ label: "Steam-Liste", type: "checkbox", checked: !!fl.steam, click: act("tog", "steam") }, { label: "Discord-Liste", type: "checkbox", checked: !!fl.discord, click: act("tog", "discord") }); more(); return showStyledMenu(t, s.vars, String(tg.name || "Fenster").slice(0, 30)); }
     if (!SLIM_ON) t.push({ label: "Nach vorn holen", click: act("blkfront", tg.id) }, { label: "Nach hinten legen", click: act("blkback", tg.id) }, { type: "separator" });
     t.push({ label: `„${String(tg.name || "").slice(0, 30)}“ ausblenden`, danger: true, click: act("hideblk", tg.id) });
     more(); return showStyledMenu(t, s.vars, String(tg.name || "Fenster").slice(0, 30));
@@ -1730,7 +1730,10 @@ ipcMain.on("ctx-menu", (e, s = {}) => {
     ...meas.map(([k, l0, on, av]) => ({ label: String(({ btc: "Kurse (Bitcoin und gewählte Coins)", weather: "Wetter-Anzeige an der Kugel", steam: "Steam-Zähler an der Kugel", discord: "Discord-Zähler an der Kugel" })[k] || l0).slice(0, 44) + (!on && av === false ? " (keine Daten)" : ""), type: "checkbox", checked: !!on, enabled: !!on || av !== false, click: act("setw", { k, flip: true }) })),
     ...(hf.length ? [{ type: "separator" }, ...hf.map((n) => ({ label: "Lüfter „" + n.slice(0, 30) + "“ einblenden", click: act("showfan", n) }))] : []),
   ] });
-  t.push({ label: "Freundesliste", submenu: [
+  if (SLIM_ON) t.push( // 0.61.2: Listen direkt an- und abschalten (Domi 22.12.), ohne Untermenü
+    { label: "Steam-Liste", type: "checkbox", checked: fl.friends !== false && !!fl.steam, click: act("tog", "steam") },
+    { label: "Discord-Liste", type: "checkbox", checked: fl.friends !== false && !!fl.discord, click: act("tog", "discord") });
+  else t.push({ label: "Freundesliste", submenu: [
     { label: "Freundesliste anzeigen", type: "checkbox", checked: fl.friends !== false, click: act("tog", "friends") },
     { label: "Steam-Freunde", type: "checkbox", checked: !!fl.steam, click: act("tog", "steam") },
     { label: "Discord-Sprachkanäle", type: "checkbox", checked: !!fl.discord, click: act("tog", "discord") },

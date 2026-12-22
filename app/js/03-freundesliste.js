@@ -63,10 +63,10 @@
       const fallback = () => { const icon = document.createElement("i"); icon.className = "avatar-fallback"; icon.textContent = Array.from(String(p.name || "?").trim())[0] || "?"; icon.setAttribute("aria-hidden", "true"); return icon; };
       let av; if (p.avatar && /^https:/.test(p.avatar)) { av = document.createElement("img"); av.referrerPolicy = "no-referrer"; av.alt = ""; av.onerror = () => { av.onerror = null; av.replaceWith(fallback()); }; av.src = p.avatar; } else av = fallback();
       const b = document.createElement("b"); b.textContent = p.name; const sm = document.createElement("small"); sm.textContent = sub;
-      d.append(av, b, sm); d.title = p.name + " · " + sub;
+      d.append(av, b, sm); d.title = sub ? p.name + " · " + sub : p.name; if (!sub) d.classList.add("nosub"); // 0.61.2: keine Klick-Hinweise unter dem Namen
       if (!p.sid) d.dataset.dcn = normDc(p.name || "");
       if (!p.sid) d.dataset.dcid = window.argusDiscordList.discordId(p);
-      if (p.sid) { d.addEventListener("click", (e) => { e.stopPropagation(); if (noClick) return; window.argus.openSteam(p.sid); notice(`Steam-Chat mit ${p.name} wird geöffnet …`); }); d.querySelector("small").textContent += " · Klick: Chat"; }
+      if (p.sid) { d.addEventListener("click", (e) => { e.stopPropagation(); if (noClick) return; window.argus.openSteam(p.sid); notice(`Steam-Chat mit ${p.name} wird geöffnet …`); }); }
       else if (url) d.addEventListener("click", (e) => { e.stopPropagation(); if (noClick) return; window.argus.openUrl(url); });
       if (p.voice !== undefined) d.addEventListener("contextmenu", (e) => { e.preventDefault(); e.stopPropagation(); ctxMenu(e.clientX, e.clientY, p.name, [[(dcMarked.includes("id:" + d.dataset.dcid) || dcMarked.includes(normDc(p.name))) ? `„${p.name}“: Markierung entfernen` : `„${p.name}“ lokal markieren`, () => { const keys = [normDc(p.name), ...(d.dataset.dcid ? ["id:" + d.dataset.dcid] : [])], k = keys.at(-1); dcMarked = keys.some(key => dcMarked.includes(key)) ? dcMarked.filter(key => !keys.includes(key)) : [...dcMarked, k]; friendsSig = ""; buildFriends(); window.argus.setConfig({ dcMarked }); }], [`Das bin ich: „${p.name}“ als meinen Discord-Namen merken`, () => { window.argus.setConfig({ discordName: p.name }); myDc = normDc(p.name); friendsSig = ""; buildFriends(); notice(`Gemerkt: Du bist „${p.name}“ auf Discord. Das Overlay erscheint, wenn du im Sprachkanal sitzt.`); }], ["Abbrechen", null]]); });
       return d;
@@ -125,13 +125,13 @@
         const bp = (botPeople.get(vid) || []).find((p) => p.name === m.name || p.user === m.name);
         const me = isMe(m.name) || (bp && isMe(bp.name, bp.user));
         const u = dm(m.avatar, bp?.id);
-        const d = row({ id: m.id || bp?.id, name: m.name, avatar: m.avatar, voice: ch }, me ? "Du" : u ? (bot.guilds.length ? "Klick: Nachricht schreiben" : "Klick: Chat in Discord") : "🔊 " + ch, null); d.dataset.live = m.name; flagIcons(d, vid, m, ms);
+        const d = row({ id: m.id || bp?.id, name: m.name, avatar: m.avatar, voice: ch }, me || u ? "" : "🔊 " + ch, null); d.dataset.live = m.name; flagIcons(d, vid, m, ms);
         if (!me) d.addEventListener("click", u ? (e) => { e.stopPropagation(); if (!noClick) { if (bot.guilds.length && window.dcWrite && /users\/(\d+)/.test(u)) window.dcWrite(m.name, /users\/(\d+)/.exec(u)[1], u); else { window.argus.openDiscord(u); notice(`Discord-Chat mit ${m.name} wird geöffnet …`); } } } : noId);
         parts.push(d);
       } else for (const m of ms) {
         const me = isMe(m.name, m.user);
         const u = dm(m.avatar, m.id);
-        const d = row(m, me ? "Du" : u ? (bot.guilds.length ? "Klick: Nachricht schreiben" : "Klick: Chat in Discord") : m.game ? "spielt " + m.game : "🔊 " + ch, null); flagIcons(d, vid, m, ms);
+        const d = row(m, m.game ? "spielt " + m.game : me || u ? "" : "🔊 " + ch, null); flagIcons(d, vid, m, ms);
         if (!me) d.addEventListener("click", u ? (e) => { e.stopPropagation(); if (!noClick) { if (bot.guilds.length && window.dcWrite && /users\/(\d+)/.test(u)) window.dcWrite(m.name, /users\/(\d+)/.exec(u)[1], u); else { window.argus.openDiscord(u); notice(`Discord-Chat mit ${m.name} wird geöffnet …`); } } } : noId);
         parts.push(d);
       }
