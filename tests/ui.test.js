@@ -225,7 +225,7 @@ run(async ({ w, ev, wait, check, menus, app }) => {
   check("R-OPT-16 YouTube: runde Ecken werden gespeichert (0–40 px)", (await cfg()).ytRound === 20, (await cfg()).ytRound);
   const lab = await ev(`(async()=>{ const sel=document.getElementById('setShape'); sel.value='symbiont'; sel.dispatchEvent(new Event('change')); await new Promise(r=>setTimeout(r,400)); const first=document.querySelector('#shapePick button[data-v=kugel] span').textContent; const txt=document.getElementById('settings').innerText; sel.value='kugel'; sel.dispatchEvent(new Event('change')); return [first, /Lagebild/.test(txt)]; })()`);
   check("R-UI-2 Formwahl behält „Kugel“ auch bei anderer Form; „Lagebild“ heißt überall „News & Uhren“", lab[0] === "Kugel" && lab[1] === false, lab);
-  const hv = await ev(`(()=>{ const tabs=[...document.querySelectorAll('#setTabs button')].map(b=>b.textContent); const tips=document.querySelectorAll('.set-body .has-tip').length; const vis=[...document.querySelectorAll('.set-body > .set-note:not([id])')].filter(n=>!n.classList.contains('note-folded')).length; return [tabs.includes('Kugel'), !tabs.includes('Themes'), tips, vis]; })()`);
+  const hv = await ev(`(()=>{ const tabs=[...document.querySelectorAll('#setTabs button')].map(b=>b.textContent); const tips=document.querySelectorAll('.set-body .has-tip').length; const vis=[...document.querySelectorAll('.set-body > .set-note:not([id])')].filter(n=>!n.classList.contains('note-folded')).length; return [tabs.includes('Aussehen'), !tabs.includes('Themes'), tips, vis]; })()`);
   const hr = await ev(`(()=>{ const r=document.getElementById('setHoleRound'); return !!r && r.type==='range' && +r.max>=30; })()`);
   check("R-OPT-17 Aussparung hat einstellbaren Eckenradius", hr === true);
   const pt = await ev(`(()=>{ const h=[...document.querySelectorAll('.set-body h4')].find(x=>x.textContent==='Form'); const was=h.classList.contains('closed'); if(!was) h.click(); const hid=document.getElementById('pickToggle').classList.contains('tab-hidden'); h.click(); const open=!document.getElementById('pickToggle').classList.contains('tab-hidden'); return [hid, open===was]; })()`);
@@ -258,7 +258,7 @@ run(async ({ w, ev, wait, check, menus, app }) => {
     check("R-CTX-1 Rechtsklick auf Beschriftung öffnet nur deren Menü; YouTube/Twitch zeigen ihren Haken", /kind: "lbl"/.test(am) && /tg\?\.kind === "lbl"/.test(mainSrc) && /label: "YouTube", type: "checkbox"/.test(mainSrc) && /label: "Twitch", type: "checkbox"/.test(mainSrc));
     check("R-ARR-1 Anordnen-Leiste ziehbar; YouTube/Twitch bekommen in älteren Anordnungen einen eigenen Platz", /\$\("arrBar"\)/.test(am) && /id === "yt" \|\| id === "tw" \|\| id === "mine"/.test(am)); }
   { const hx = require("fs").readFileSync(require("path").join(__dirname, "..", "app/index.html"), "utf8");
-    const dz = await ev(`document.body.dataset.design + "|" + (document.querySelectorAll('[data-tab="Design-Test"]').length > 3)`);
-    check("R-DES-1 „Ruhiges Design“ ist nur eine Option in eigener Rubrik (Standard klassisch)", /setDesign/.test(hx) && /Ruhig \(Test\)/.test(hx) && dz === "klassisch|true", dz); }
-  check("R-UI-3 Einstellungen: Reiter „Kugel“ und „Aussehen“ bündeln die Optik; Erklärungen erscheinen beim Darüberfahren statt als Fließtext", hv[0] === true && hv[1] === true && hv[2] >= 20 && hv[3] === 0, hv);
+    const dz = await ev(`document.body.dataset.design + "|" + document.querySelectorAll('#designPick button').length`);
+    check("R-DES-1 Designs als Kacheln unter Aussehen › Design (Standard klassisch, mindestens 7)", /id="designPick"/.test(hx) && dz === "klassisch|7", dz); }
+  check("R-UI-3 Einstellungen: Reiter „Aussehen“ bündelt die Optik (einfache Ansicht); Erklärungen erscheinen beim Darüberfahren statt als Fließtext", hv[0] === true && hv[1] === true && hv[2] >= 20 && hv[3] === 0, hv);
 });

@@ -520,18 +520,43 @@
   });
 
 
-// ---------- Design-Test: Ruhiges Design als Option ----------
+// ---------- Designs für die ganze Oberfläche (pro Seite, Aussehen in style.css unter body[data-design]) ----------
+// [Schlüssel, Name, Fläche, Akzent, Linie] – die drei Farben zeichnen nur die Vorschau-Kachel.
+const DESIGNS = [
+  ["klassisch", "Klassisch", "#0a1424", "#5fd4ff", "rgba(140,180,220,.35)"],
+  ["ruhig", "Ruhig", "#0f1216", "#dbe7f3", "#2a3038"],
+  ["klar", "Klar", "#1d1d1f", "#2997ff", "#424245"],
+  ["glut", "Glut", "#17181f", "#ffb47a", "rgba(255,244,224,.25)"],
+  ["graphit", "Graphit", "#202124", "#e8eaed", "#3c4043"],
+  ["mitternacht", "Mitternacht", "#0b1530", "#7aa2ff", "#24345c"],
+  ["oled", "OLED-Schwarz", "#000000", "#30d158", "#262626"]
+];
+window.argusDesigns = DESIGNS.map((d) => d[0]);
 (() => {
-  const body = document.body;
-  const apply = (c) => {
-    body.dataset.design = c.design === "ruhig" ? "ruhig" : "klassisch";
-    body.dataset.dset = c.designSet !== false ? "1" : "0"; body.dataset.dblk = c.designBlk !== false ? "1" : "0"; body.dataset.dtype = c.designType !== false ? "1" : "0";
-    body.dataset.dbtn = c.design === "ruhig" && c.designBtn === "ruhig" ? "ruhig" : "";
+  const body = document.body, KEYS = DESIGNS.map((d) => d[0]);
+  let cfg = { design: "klassisch" };
+  const norm = (v) => KEYS.includes(v) ? v : "klassisch";
+  const apply = () => {
+    const d = norm(cfg.design);
+    body.dataset.design = d; body.dataset.flat = d === "klassisch" ? "0" : "1";
+    body.dataset.dset = cfg.designSet !== false ? "1" : "0"; body.dataset.dblk = cfg.designBlk !== false ? "1" : "0"; body.dataset.dtype = cfg.designType !== false ? "1" : "0";
+    body.dataset.dbtn = d !== "klassisch" && cfg.designBtn === "ruhig" ? "ruhig" : "";
+    for (const b of $("designPick").children) b.setAttribute("aria-checked", String(b.dataset.d === d));
   };
-  const fill = (c) => { $("setDesign").value = c.design === "ruhig" ? "ruhig" : "klassisch"; $("setDSet").checked = c.designSet !== false; $("setDBlk").checked = c.designBlk !== false; $("setDType").checked = c.designType !== false; $("setDBtn").value = c.designBtn === "ruhig" ? "ruhig" : ""; };
-  const save = (patch) => { window.argus.setConfig(patch); window.argus.getConfig().then(apply); };
-  window.argus.getConfig().then((c) => { apply(c); fill(c); });
-  $("setDesign").addEventListener("change", (e) => save({ design: e.target.value }));
+  const fill = () => { $("setDSet").checked = cfg.designSet !== false; $("setDBlk").checked = cfg.designBlk !== false; $("setDType").checked = cfg.designType !== false; $("setDBtn").value = cfg.designBtn === "ruhig" ? "ruhig" : ""; };
+  const save = (patch) => { cfg = { ...cfg, ...patch }; apply(); window.argus.setConfig(patch); };
+  // Seiten-Optik (10-anordnen-modus.js): jede Seite merkt sich ihr Design
+  window.designGet = () => norm(cfg.design);
+  let fromPage = false;
+  window.designSet = (v) => { if (!v) return; fromPage = true; const d = norm(v); if (d === norm(cfg.design)) return; save({ design: d }); };
+  $("designPick").replaceChildren(...DESIGNS.map(([k, name, bg, ac, ln]) => {
+    const b = document.createElement("button"); b.type = "button"; b.role = "radio"; b.dataset.d = k; b.title = name;
+    b.style.setProperty("--dp-bg", bg); b.style.setProperty("--dp-ac", ac); b.style.setProperty("--dp-ln", ln);
+    b.innerHTML = '<i></i><span></span>'; b.lastChild.textContent = name;
+    b.addEventListener("click", () => { save({ design: k }); window.onPageStyle?.(); });
+    return b;
+  }));
+  window.argus.getConfig().then((c) => { const d = cfg.design; cfg = { ...cfg, ...c }; if (fromPage) cfg.design = d; apply(); fill(); });
   $("setDSet").addEventListener("change", (e) => save({ designSet: e.target.checked }));
   $("setDBlk").addEventListener("change", (e) => save({ designBlk: e.target.checked }));
   $("setDType").addEventListener("change", (e) => save({ designType: e.target.checked }));

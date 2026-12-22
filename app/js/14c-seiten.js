@@ -47,7 +47,7 @@ $("pgForm").addEventListener("submit", (e) => {
   const bad = !name ? "Bitte einen Namen eingeben." : !/^[^<>"'\\]{1,16}$/.test(name) ? "Name enthält ungültige Zeichen." : BUILTIN_PAGES.concat(customPages).some((x) => x.toLowerCase() === name.toLowerCase() && !(pgMode === "rename" && x === page)) ? "Diesen Namen gibt es schon." : customPages.length >= 8 && pgMode === "new" ? "Mehr als 8 eigene Seiten gehen nicht." : "";
   if (bad) { $("pgErr").textContent = bad; return; }
   if (pgMode === "rename") { const old = page; window.notesRenamePage?.(old, name); customPages = customPages.map((x) => x === old ? name : x); pages[name] = pages[old] || snapPage(); delete pages[old]; if (pageLooks[old]) { pageLooks[name] = pageLooks[old]; delete pageLooks[old]; window.argus.setConfig({ pageLooks }); } page = name; pgSave(); pgTabs(); pageClasses(); pgClose(); return; }
-  const copy = $("pgFrom").value === "kopie"; if (copy) { pages[name] = snapPage(); pageLooks[name] = JSON.parse(JSON.stringify({ ball: ballLook(), win: window.winStyleGet?.() || {}, looks: window.looksGet?.() || {} })); }
+  const copy = $("pgFrom").value === "kopie"; if (copy) { pages[name] = snapPage(); pageLooks[name] = JSON.parse(JSON.stringify({ ball: ballLook(), win: window.winStyleGet?.() || {}, looks: window.looksGet?.() || {}, design: window.designGet?.() })); }
   customPages = [...customPages, name]; pgTabs(); pgClose(); switchPage(name); pgSave();
   try { notice("Seite angelegt. Rechtsklick → Anordnen: Fenster einblenden, verschieben, Größe ziehen."); } catch {}
 });

@@ -401,7 +401,7 @@
   // Regeln: Änderung speichert sofort für die aktuelle Seite; beim Seitenwechsel wird die Optik der Zielseite eingesetzt; eine Seite ohne Eintrag übernimmt einmal den aktuellen Stand und ist danach unabhängig.
   let pageLooks = {}, applyingLook = false, pageLookTimer = 0;
   const copyJ = (o) => JSON.parse(JSON.stringify(o ?? {}));
-  const pageLookNow = () => ({ ball: ballLook(), win: copyJ(window.winStyleGet?.()), looks: copyJ(window.looksGet?.()) });
+  const pageLookNow = () => ({ ball: ballLook(), win: copyJ(window.winStyleGet?.()), looks: copyJ(window.looksGet?.()), design: window.designGet?.() });
   function savePageLookNow() { clearTimeout(pageLookTimer); if (applyingLook) return; pageLooks[page] = pageLookNow(); window.argus.setConfig({ pageLooks }); }
   const savePageLookSoon = () => { if (applyingLook) return; clearTimeout(pageLookTimer); pageLookTimer = setTimeout(savePageLookNow, 250); };
   window.onPageStyle = savePageLookSoon;
@@ -409,12 +409,12 @@
   function loadPageLook(n) {
     const pl = pageLooks[n]; if (!pl) { pageLooks[n] = pageLookNow(); return; }
     applyingLook = true;
-    try { if (pl.ball) applyBallLook(pl.ball); window.winStyleSet?.(pl.win || {}); window.looksSet?.(pl.looks || {}); } finally { applyingLook = false; }
+    try { if (pl.ball) applyBallLook(pl.ball); window.winStyleSet?.(pl.win || {}); window.looksSet?.(pl.looks || {}); if (pl.design) window.designSet?.(pl.design); } finally { applyingLook = false; }
   }
   // Einmal nach dem Start: jede Seite bekommt ihren eigenen Eintrag (bisheriger Stand, bei vorhandener Seiten-Optik diese); die aktuelle Seite setzt ihren gespeicherten Stand ein
   function seedPageLooks() {
     const names = ["Start", "Mining", "Gaming", "Trading", ...customPages], cur = pageLookNow(), had = !!pageLooks[page];
-    for (const n of names) if (!pageLooks[n]) pageLooks[n] = { ball: { ...cur.ball, ...(pages[n]?.look?.ball || {}) }, win: copyJ(cur.win), looks: copyJ(cur.looks) };
+    for (const n of names) if (!pageLooks[n]) pageLooks[n] = { ball: { ...cur.ball, ...(pages[n]?.look?.ball || {}) }, win: copyJ(cur.win), looks: copyJ(cur.looks), design: cur.design };
     if (had) loadPageLook(page);
     window.argus.setConfig({ pageLooks });
   }

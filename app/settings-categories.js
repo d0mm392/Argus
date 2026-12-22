@@ -1,7 +1,39 @@
 "use strict";
 // Reiter der Einstellungen. Jeder Abschnitt (h4) trägt seinen Reiter in data-tab; die Reihenfolge der Abschnitte steht in index.html.
 // Neue Einstellungen: in den passenden Abschnitt schreiben, nicht einen neuen Reiter anlegen.
+//
+// Seit 0.60.0 gibt es zwei Ansichten:
+// - Einfach (Standard): nur die Einstellungen aus KEEP, in sechs Reitern. Alles andere bleibt auf seinem Wert und ist ausgeblendet.
+// - Alle Einstellungen (System › Erweitert): die volle Liste in den bisherigen neun Reitern.
+// Eine neue Einstellung erscheint nur in „Alle“, bis ihre ID hier in KEEP steht. Das ist Absicht: die einfache Ansicht bleibt kurz.
+const KEEP = [
+  // Allgemein
+  "setUserName", "setRerun", "setLang", "updNote", "setUpdChannel", "setUpdCheck", "setAuto", "setOnTop", "setExport",
+  "setPagesOn", "setGamingOn", "setTradeOn", "setIobOn",
+  // Aussehen
+  "designPick", "designNote", "palPick", "pickToggle", "shapePick", "lookBox", "setBgFx", "setUiScale",
+  // KI und Stimme
+  "setBackend", "setCcModel", "ccNote", "setKey", "setAiProv", "setAiModel", "setAiBase", "setAiKey", "setAiShare",
+  "setMic", "setMicDev", "setTts", "setVoice", "setVoiceTest", "setMemory",
+  // Dienste
+  "setFriendsOn", "setSteamOn", "setSteamKey", "setSteamId", "dcSocialConnect", "dcSocialStatus", "setDiscordOn", "setDiscord", "setDcBot", "dcBotState",
+  "setOverlay", "setYtFilter", "ytFilterState", "setShareOpen", "setIobUrl", "setIobUser", "setIobPass", "setIobWrite", "setIobMsg",
+  // Mining
+  "setMiningOn", "setMineAddr", "fmRows", "fmNote", "fmAdd", "setPortalUrl", "setPortalLogin", "setPortalMsg", "setReportOn", "setFmNotify", "setOceanNotify",
+  // System
+  "setNotifyWin", "setCpuHot", "setGpuHot", "setSensors", "sensNote", "setSensSetup", "setLite", "setGfxSafe", "setYtHwDecode",
+  "setCrash", "setCrashNow", "setDiagNote", "setAllSettings"
+];
 window.argusSettingsCategories = {
   order: ["Allgemein", "Seiten und Panel", "Kugel", "Aussehen", "KI und Stimme", "Freunde und Medien", "Mining", "Trading und Smart Home", "System"],
-  section(title, tab) { return this.order.includes(tab) ? tab : "System"; }
+  minimalOrder: ["Allgemein", "Aussehen", "KI und Stimme", "Dienste", "Mining", "System"],
+  minimalTab: { "Seiten und Panel": "Allgemein", "Kugel": "Aussehen", "Freunde und Medien": "Dienste", "Trading und Smart Home": "Dienste" },
+  keep: new Set(KEEP),
+  section(title, tab) { return this.order.includes(tab) ? tab : "System"; },
+  // Gehört ein Element der Einstellungen zur einfachen Ansicht? (eigene ID oder eine ID darin)
+  kept(el) {
+    if (el.dataset.keep === "1" || (el.id && this.keep.has(el.id))) return true;
+    for (const c of el.querySelectorAll("[id]")) if (this.keep.has(c.id)) return true;
+    return false;
+  }
 };

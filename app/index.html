@@ -121,6 +121,13 @@
       <label class="row" title="Rundung dieser Ecke einzeln einstellen (0 = eckig).">… Ecke unten rechts <input type="range" id="setHoleBR" min="0" max="60" step="1" value="16"></label>
       <label class="row" title="Rundung dieser Ecke einzeln einstellen (0 = eckig).">… Ecke unten links <input type="range" id="setHoleBL" min="0" max="60" step="1" value="16"></label>
       <label class="row">Aussparung platzieren <button class="btn" type="button" id="setHolePlace">Verschieben / Größe …</button></label>
+      <h4 data-tab="Aussehen">Design</h4>
+      <div class="design-pick" id="designPick" role="radiogroup" aria-label="Design"></div>
+      <div class="set-note" id="designNote">Ein Design legt Fensterfarbe, Schrift, Ecken und Flächen von Argus fest. Die Kugel behält ihre Farbe. Jede Seite merkt sich ihr eigenes Design.</div>
+      <label class="row">Einstellungen schlicht (Text-Reiter, Satz-Schreibung) <input type="checkbox" id="setDSet"></label>
+      <label class="row">Fenster flach (kein Rahmen, Glow, Verlauf) <input type="checkbox" id="setDBlk"></label>
+      <label class="row">Beschriftungen in Normalschrift statt Code-Versalien <input type="checkbox" id="setDType"></label>
+      <label class="row">Buttons flach statt wie unter „Buttons“ gewählt <select id="setDBtn"><option value="">Wie unter Buttons gewählt</option><option value="ruhig">Flach</option></select></label>
       <h4 data-tab="Kugel">Form</h4>
       <label class="row">Form <select id="setShape" hidden></select></label>
       <label class="row">Form wechselt zufällig <select id="setShapeRand"><option value="0">Aus</option><option value="5">alle 5 Minuten</option><option value="15">alle 15 Minuten</option><option value="30">alle 30 Minuten</option><option value="60">jede Stunde</option></select></label>
@@ -214,13 +221,6 @@
       <h4 data-tab="Aussehen">Transparenz</h4>
       <div id="opRows"></div>
       <label class="row" title="Wie durchsichtig das Rechtsklick-Menü ist. 100 % = undurchsichtig">Deckkraft Rechtsklick-Menü <input type="range" id="setMenuAlpha" min="30" max="100" step="5" data-unit=" %"></label>
-      <h4 data-tab="Aussehen">Ruhiges Design (Test)</h4>
-      <p class="set-note" data-tab="Design-Test">Ruhige Oberfläche nach neuen Design-Regeln: Die Kugel ist die einzige Lichtquelle, alles andere flach und klar. Nur zum Ausprobieren: wirkt sofort, „Klassisch“ stellt alles wie bisher zurück.</p>
-      <label class="row" data-tab="Design-Test">Design <select id="setDesign"><option value="klassisch">Klassisch (wie bisher)</option><option value="ruhig">Ruhig (Test)</option></select></label>
-      <label class="row" data-tab="Design-Test">Einstellungen ruhig (Text-Reiter, Satz-Schreibung) <input type="checkbox" id="setDSet"></label>
-      <label class="row" data-tab="Design-Test">Fenster flach (kein Rahmen, Glow, Verlauf) <input type="checkbox" id="setDBlk"></label>
-      <label class="row" data-tab="Design-Test">Beschriftungen in Normalschrift statt Code-Versalien <input type="checkbox" id="setDType"></label>
-      <label class="row" data-tab="Design-Test">Button-Material „Ruhig (flach)“ <select id="setDBtn"><option value="">Wie unter Aussehen gewählt</option><option value="ruhig">Ruhig (flach) verwenden</option></select></label>
       <h4 data-tab="KI und Stimme">KI</h4>
       <label class="row">KI <select id="setBackend"><option value="auto">Team: Claude und lokale KI zusammen</option><option value="abo">Claude über dein Abo (Claude Code)</option><option value="ollama">Nur lokal</option><option value="claude">Claude per API-Key</option><option value="openai">Andere KI: ChatGPT, Gemini, Mistral …</option><option value="none">Keine KI (nur Befehle)</option></select></label>
       <label class="row">Claude-Modell <select id="setCcModel"><option value="sonnet">Sonnet (schnell)</option><option value="opus">Opus (gründlicher)</option><option value="haiku">Haiku (am schnellsten)</option></select></label>
@@ -451,6 +451,8 @@
       <div class="set-note">Nichts wird ohne dein Klicken gesendet. Benutzername, Pfade, Schlüssel und Wallet-Adressen werden vorher entfernt.</div>
       <div class="set-note">Deine Berichte bleiben 14 Tage nur auf diesem PC und werden danach automatisch gelöscht.</div>
       <div class="cr-list" id="crList"></div>
+      <h4 data-tab="System">Erweitert</h4>
+      <label class="row" title="Zeigt alle rund 200 Einstellungen in neun Reitern. Aus: nur das Wichtigste.">Alle Einstellungen zeigen (für Fortgeschrittene) <input type="checkbox" id="setAllSettings"></label>
     </div>
   </section>
 

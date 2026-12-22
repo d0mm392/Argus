@@ -14,7 +14,7 @@ async function run() {
   await screenshot("friends-setup-hint");
   await evaluate(`friendsEl.querySelector('.fr-setup button').click();true`); await wait(400);
   const at = await evaluate(`[$('settings').hidden, document.querySelector('#setTabs [aria-selected="true"]')?.dataset.tab, [...document.querySelectorAll('.set-body h4')].find(h=>h.textContent==='Steam').getAttribute('aria-expanded'), $('setSteamKey').closest('label').classList.contains('tab-hidden')]`);
-  assert.deepEqual(at, [false, "Freunde und Medien", "true", false]);
+  assert.deepEqual(at, [false, "Dienste", "true", false]); // einfache Ansicht: Steam liegt unter „Dienste“
   await screenshot("friends-setup-settings");
   // Split: jede leere Liste sagt, was ihr fehlt
   await evaluate(`friendsSplit=true;friendsSig='';buildFriends();true`);

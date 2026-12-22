@@ -68,3 +68,9 @@ Dokumentversion: 1.4 · gilt ab Argus 0.58.24
 ## Erweiterungen ab 0.59.0
 
 - R-SHARE (0.59.0): Bildschirm übertragen zwischen zwei Argus, nur Ansehen, keine Fernsteuerung. Start immer durch den Nutzer: Code erzeugen, Gegenseite fragt an, Aufnahme und Senden erst nach „Annehmen“. Rote Leiste mit „Beenden“ während des Sendens (vom Mitschnitt ausgenommen), Tray-Eintrag zum Beenden. Bild und Systemton (Windows, nur ganzer Bildschirm) im selben WebRTC-Stream. Vermittlung PeerJS-kompatibel, Adresse ist ein Hash des Codes, Nachrichten AES-GCM-verschlüsselt mit Schlüssel aus dem Code; Server sieht weder Code noch Namen noch SDP. TURN optional, Passwort verschlüsselt (SEALED), nie in Exporten. Jede Übertragung neuer Code. Tests: share-core (Unit R-SHARE-1…6), share (Electron Ende zu Ende R-SHARE-10…27, R-DLG-1).
+
+## 0.60.0 – Einfache Einstellungen und Designs
+- **R-SET-MIN-1** Die Einstellungen öffnen in der einfachen Ansicht: höchstens 90 sichtbare Regler in sechs Reitern (Allgemein, Aussehen, KI und Stimme, Dienste, Mining, System). Welche Regler dazugehören, steht allein in `KEEP` in app/settings-categories.js. Test: tests/settings.test.js.
+- **R-SET-MIN-2** „Alle Einstellungen zeigen“ (System › Erweitert) bringt die volle Liste in neun Reitern zurück; Werte ausgeblendeter Einstellungen bleiben unverändert. Test: tests/settings.test.js.
+- **R-DES-2** Aussehen › Design bietet sieben Gesamt-Designs als Kacheln (Klassisch, Ruhig, Klar, Glut, Graphit, Mitternacht, OLED-Schwarz); das Design gilt je Seite (pageLooks.design). Test: tests/designs.test.js.
+- **R-DES-3** Ein Fenster-Design (data-look) gewinnt gegen die flache Fläche eines Gesamt-Designs. Test: tests/designs.test.js (Screenshots looks-panel-*).

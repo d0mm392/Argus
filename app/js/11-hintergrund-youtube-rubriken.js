@@ -251,34 +251,43 @@
   // Rubriken oben, darin Abschnitte zum Auf- und Zuklappen (Stand wird gemerkt, anfangs ist nur der erste Abschnitt offen),
   // lange Erklärungen nur einzeilig (Klick zeigt alles), Suchfeld durchsucht alle Rubriken
   (function buildTabs() {
-    const body = document.querySelector(".set-body"), names = [], secs = [];
+    const body = document.querySelector(".set-body"), CAT = window.argusSettingsCategories, secs = [];
     let cur = null, sec = null;
     for (const el of [...body.children]) {
-      if (el.tagName === "H4") { cur = window.argusSettingsCategories.section(el.textContent, el.dataset.tab || cur); sec = { h: el, key: el.textContent, items: [], tab: cur }; secs.push(sec); }
-      else if (sec) sec.items.push(el);
+      if (el.tagName === "H4") { cur = CAT.section(el.textContent, el.dataset.tab || cur); sec = { h: el, key: el.textContent, items: [], tab: cur, keep: false }; secs.push(sec); }
+      else if (sec) { sec.items.push(el); el._keep = CAT.kept(el); if (el._keep) sec.keep = true; }
       el.dataset.in = cur || "Allgemein";
-      if (!names.includes(el.dataset.in)) names.push(el.dataset.in);
       if (el.classList.contains("set-note") && !el.id) { el.classList.add("clamp"); el.title = "Klick: ganzen Hinweis zeigen"; el.addEventListener("click", () => el.classList.toggle("open")); }
     }
+    for (const x of secs) x.tabMin = CAT.minimalTab[x.tab] || x.tab;
+    // Einfache Ansicht (Standard) oder alle Einstellungen; gemerkt nur auf diesem PC
+    let all = false; try { all = localStorage.getItem("argusSetAll") === "1"; } catch {}
+    const tabOf = (x) => all ? x.tab : x.tabMin;
+    const ORDER = () => all ? CAT.order : CAT.minimalOrder;
+    let names = [];
     let open = {}; try { open = JSON.parse(localStorage.getItem("jarvisSetOpen") || "{}"); } catch {}
     const firstOf = {}; for (const x of secs) firstOf[x.tab] ??= x.key;
-    const isOpen = (x) => open[x.key] ?? firstOf[x.tab] === x.key;
-    const ORDER = window.argusSettingsCategories.order;
-    names.sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
-    let sel = ORDER[0], q = ""; try { sel = localStorage.getItem("jarvisSetTab") || sel; } catch {}
-    if (!names.includes(sel)) sel = names[0];
+    const isOpen = (x) => !all || (open[x.key] ?? firstOf[x.tab] === x.key);
+    let sel = CAT.minimalOrder[0], q = ""; try { sel = localStorage.getItem("jarvisSetTab") || sel; } catch {}
     const render = () => {
       const s2 = q.trim().toLowerCase();
       for (const x of secs) {
-        const hHit = !!s2 && x.h.textContent.toLowerCase().includes(s2), hits = x.items.map((el) => !s2 || hHit || (el.textContent + " " + (el.dataset.tip || "") + " " + (el.title || "")).toLowerCase().includes(s2));
-        const anyHit = hHit || hits.some(Boolean), inTab = s2 ? anyHit : x.tab === sel, op = s2 ? true : isOpen(x);
+        const vis = x.items.map((el) => all || el._keep), show = all || x.keep;
+        const hHit = !!s2 && x.h.textContent.toLowerCase().includes(s2), hits = x.items.map((el, k) => vis[k] && (!s2 || hHit || (el.textContent + " " + (el.dataset.tip || "") + " " + (el.title || "")).toLowerCase().includes(s2)));
+        const anyHit = show && (hHit || hits.some(Boolean)), inTab = show && (s2 ? anyHit : tabOf(x) === sel), op = s2 ? true : isOpen(x);
         x.h.classList.toggle("tab-hidden", !inTab); x.h.classList.toggle("closed", !op); x.h.setAttribute("aria-expanded", String(op));
         x.items.forEach((el, k) => el.classList.toggle("tab-hidden", !inTab || !op || !hits[k]));
       }
       for (const b of $("setTabs").children) b.setAttribute("aria-selected", String(!s2 && b.dataset.tab === sel));
     };
     const show = (n) => { sel = n; q = ""; $("setFind").value = ""; try { localStorage.setItem("jarvisSetTab", n); } catch {} render(); body.scrollTop = 0; };
-    for (const x of secs) x.h.addEventListener("click", () => { if (q) return; open[x.key] = !isOpen(x); try { localStorage.setItem("jarvisSetOpen", JSON.stringify(open)); } catch {} render(); });
+    const buildButtons = () => {
+      const o = ORDER(); names = [...new Set(secs.filter((x) => all || x.keep).map(tabOf))];
+      names.sort((a, b) => (o.indexOf(a) + 1 || 99) - (o.indexOf(b) + 1 || 99));
+      $("setTabs").replaceChildren(...names.map((n) => { const b = document.createElement("button"); b.type = "button"; b.role = "tab"; b.textContent = n; b.dataset.tab = n; b.addEventListener("click", () => show(n)); return b; }));
+      if (!names.includes(sel)) sel = names.includes(CAT.minimalTab[sel]) ? CAT.minimalTab[sel] : names[0];
+    };
+    for (const x of secs) x.h.addEventListener("click", () => { if (q || !all) return; open[x.key] = !isOpen(x); try { localStorage.setItem("jarvisSetOpen", JSON.stringify(open)); } catch {} render(); });
     for (const x of secs) { x.h.tabIndex = 0; x.h.setAttribute("role", "button"); x.h.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); x.h.click(); } }); }
     $("setTabs").addEventListener("keydown", e => {
       const buttons = [...$("setTabs").querySelectorAll("button")], i = buttons.indexOf(document.activeElement);
@@ -286,7 +295,18 @@
       if (j >= 0) { e.preventDefault(); buttons[j].focus(); buttons[j].click(); }
     });
     $("setFind").addEventListener("input", (e) => { q = e.target.value; render(); body.scrollTop = 0; });
-    $("setTabs").replaceChildren(...names.map((n) => { const b = document.createElement("button"); b.type = "button"; b.role = "tab"; b.textContent = n; b.dataset.tab = n; b.addEventListener("click", () => show(n)); return b; }));
+    buildButtons();
+    document.body.classList.toggle("set-all", all);
+    const allBox = $("setAllSettings");
+    if (allBox) {
+      allBox.checked = all;
+      allBox.addEventListener("change", () => {
+        all = allBox.checked; try { localStorage.setItem("argusSetAll", all ? "1" : "0"); } catch {}
+        document.body.classList.toggle("set-all", all);
+        const keepSel = sel; buildButtons(); show(names.includes(keepSel) ? keepSel : (all ? "System" : names[names.length - 1]));
+        requestAnimationFrame(() => allBox.scrollIntoView({ block: "center" }));
+      });
+    }
     // Schalter „Mining in Argus anzeigen“ (erster Abschnitt im Reiter Mining): aus = alles Mining in den Einstellungen verschwindet, nur der Schalter selbst bleibt
     const master = $("setMiningOn").closest(".set-body > *");
     for (const x of secs) if (x.tab === "Mining") {
@@ -297,8 +317,9 @@
     // Von außen (z. B. leere Freundesliste): Einstellungen an einem Abschnitt öffnen
     window.argusSettingsAt = (title) => {
       const x = secs.find((s) => s.key === title); if (!x) return false;
+      if (!all && !x.keep && allBox) { allBox.checked = true; allBox.dispatchEvent(new Event("change")); }
       open[x.key] = true; try { localStorage.setItem("jarvisSetOpen", JSON.stringify(open)); } catch {}
-      show(x.tab); requestAnimationFrame(() => x.h.scrollIntoView({ block: "start" })); return true;
+      show(tabOf(x)); requestAnimationFrame(() => x.h.scrollIntoView({ block: "start" })); return true;
     };
     for (const x of secs) if (x.key === "Temperaturmessung") { x.h.classList.add("win-only"); x.items.forEach((el) => el.classList.add("win-only")); }
     show(sel);
