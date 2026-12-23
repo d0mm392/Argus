@@ -11,7 +11,7 @@ const KEEP = [
   "setUserName", "setRerun", "setLang", "updNote", "setUpdChannel", "setUpdCheck", "setAuto", "setOnTop", "setExport",
   "setPagesOn", "setGamingOn", "setTradeOn", "setIobOn",
   // Aussehen
-  "designPick", "designNote", "palPick", "pickToggle", "shapePick", "lookBox", "setBgFx", "setUiScale",
+  "designPick", "designNote", "palPick", "pickToggle", "shapePick", "lookBox", "setBgFx", "setUiScale", "setWinAlphaAll", "setWinAlphaReset",
   // KI und Stimme
   "setBackend", "setCcModel", "ccNote", "setKey", "setAiProv", "setAiModel", "setAiBase", "setAiKey", "setAiShare",
   "setMic", "setMicDev", "setTts", "setVoice", "setVoiceTest", "setMemory",

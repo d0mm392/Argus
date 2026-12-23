@@ -92,3 +92,6 @@ Dokumentversion: 1.4 · gilt ab Argus 0.58.24
 
 ## 0.63.1 – Umrandung wählbar
 - **R-FR-RAND-1** Steam- und Discord-Liste lassen sich per Rechtsklick einzeln umranden; gespeichert je Seite in pageLooks[Seite].frRand. Test: tests/friends-border.test.js.
+
+## 0.63.2 – Fenster-Deckkraft in Prozent
+- **R-WA-1** Regler „Deckkraft der Fenster“ (winStyle._all, je Seite) gilt für alle Fenster; eigener Wert je Fenster (Rechtsklick, 10-%-Schritte) gewinnt; „Standard“ entfernt ihn. Test: tests/window-alpha.test.js.

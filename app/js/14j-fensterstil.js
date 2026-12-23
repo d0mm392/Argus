@@ -6,8 +6,8 @@
   const IDS = ["yt", "tw", "mOver", "mTick", "mHeat", "mLive", "portal", "proc", "sys", "mine", "farm", "farm2", "farm3", "farm4", "wx", "clocks", "notes", "quick", "mirror", "game", "tMkt", "tWatch", "tPort", "aiLog", "log", "transcript", "notice", "askForm", "friends", "friends2", "rings"];
   const apply = () => {
     for (const id of IDS) {
-      const el = target(id); if (!el) continue; const s = st[id] || {};
-      if (s.a != null) { el.dataset.ws = "1"; el.style.setProperty("--wa", String(Math.max(0, s.a) / 100)); } else { delete el.dataset.ws; el.style.removeProperty("--wa"); }
+      const el = target(id); if (!el) continue; const s = st[id] || {}, a = s.a ?? st._all; // _all: Wert für alle Fenster (Einstellungen), eigener Wert je Fenster gewinnt
+      if (a != null) { el.dataset.ws = "1"; el.style.setProperty("--wa", String(Math.max(0, a) / 100)); } else { delete el.dataset.ws; el.style.removeProperty("--wa"); }
       if (s.wt) el.dataset.wt = "1"; else delete el.dataset.wt;
       if (s.font) { el.dataset.wf = "1"; el.style.setProperty("--wf", `"${String(s.font).replace(/[^\w .-]/g, "")}", system-ui, sans-serif`); } else { delete el.dataset.wf; el.style.removeProperty("--wf"); }
       if (s.op != null && s.op < 100) el.style.opacity = String(Math.max(0.05, s.op / 100)); else if (id === "rings") el.style.removeProperty("opacity");
@@ -28,6 +28,14 @@
   window.winStyleGet = () => st;
   window.winStyleSet = (m) => { st = m && typeof m === "object" ? JSON.parse(JSON.stringify(m)) : {}; apply(); window.argus.setConfig({ winStyle: st }); };
   window.argus.getConfig().then((c) => { st = c.winStyle && typeof c.winStyle === "object" ? c.winStyle : {}; apply(); }).catch(() => {});
+  // 0.63.2 (Domi 23.12.): Deckkraft aller Fenster als Prozent-Regler (Einstellungen › Aussehen › Transparenz), je Seite
+  const all = document.getElementById("setWinAlphaAll"), reset = document.getElementById("setWinAlphaReset");
+  const showAll = () => { if (all) { all.value = st._all ?? 85; all.dispatchEvent(new Event("input")); } };
+  let allT = 0;
+  all?.addEventListener("input", (e) => { if (!e.isTrusted) return; st = { ...st, _all: Math.max(0, Math.min(100, Math.round(+all.value))) }; apply(); clearTimeout(allT); allT = setTimeout(() => { window.argus.setConfig({ winStyle: st }); window.onPageStyle?.(); }, 250); });
+  reset?.addEventListener("click", () => { st = { ...st }; delete st._all; apply(); showAll(); window.argus.setConfig({ winStyle: st }); window.onPageStyle?.(); });
+  const set0 = window.winStyleSet; window.winStyleSet = (m) => { set0(m); showAll(); };
+  window.argus.getConfig().then(() => setTimeout(showAll, 50)).catch(() => {});
   // Freundeslisten entstehen erst bei Bedarf
   const lay = document.querySelector(".lbls"); if (lay) new MutationObserver(() => apply()).observe(lay, { childList: true });
   // Namen der Schriftarten in ihrer eigenen Schrift anzeigen (Einstellungen)
