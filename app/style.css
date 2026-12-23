@@ -1157,3 +1157,15 @@ body.slim .set-sec button.btn:disabled { opacity: .45; cursor: default; }
 /* 0.61.2: Ecken-Griffe unsichtbar (Ziehen an der Ecke geht weiter, Markierung nur beim Darüberfahren); Zeilen ohne Untertitel */
 body.slim .fgrip::after { opacity: 0; transition: opacity 0.15s; } body.slim .fgrip:hover::after { opacity: 1; }
 .friends .f.nosub small { display: none; }
+/* 0.62.0: Startanimation (Vorlage von Domi, auftakt.html) */
+#auftakt { position: fixed; inset: 0; z-index: 200; background: #000; display: grid; place-items: center; overflow: hidden; cursor: default; border-radius: 14px; }
+#auftakt[hidden] { display: none; }
+#auftakt canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#auftakt .buehne { position: relative; display: grid; justify-items: center; gap: 28px; }
+#auftakt img { width: 132px; height: 132px; object-fit: contain; opacity: 0; }
+#auftakt .name { display: flex; color: #F5F5F7; font: 600 44px "Segoe UI", system-ui, sans-serif; letter-spacing: .22em; margin-right: -.22em; }
+#auftakt .name span { opacity: 0; }
+#auftakt .lade { width: 120px; height: 2px; border-radius: 1px; background: #29292C; overflow: hidden; opacity: 0; transition: opacity 250ms ease; }
+#auftakt .lade.an { opacity: 1; } #auftakt .lade i { display: block; width: 40%; height: 100%; background: #2997FF; animation: ladelauf 1.1s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { #auftakt .lade i { animation: none; width: 100%; } }
+@keyframes ladelauf { from { transform: translateX(-20%); } to { transform: translateX(170%); } }

@@ -3,7 +3,7 @@ const { run } = require("./harness");
 run(async ({ w, ev, wait, check, menus, app }) => {
   const click = (sel) => ev(`document.querySelector(${JSON.stringify(sel)}).click(); true`);
   const cfg = () => ev(`window.argus.getConfig()`);
-  await ev(`document.getElementById('crashPop').hidden=true; true`);
+  await ev(`document.getElementById('crashPop').hidden=true; try{localStorage.setItem('argusAuftakt','0')}catch{} const au=document.getElementById('auftakt'); if(au) au.hidden=true; true`);
 
   // R-DEF-1 / R-DEF-2: Standardwerte
   const c0 = await cfg();

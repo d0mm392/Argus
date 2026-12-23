@@ -1339,7 +1339,7 @@ async function createWindow(port) {
     frame: false, transparent: true, backgroundColor: "#00000000", hasShadow: false,
     resizable: false, maximizable: false, minimizable: false, fullscreenable: false,
     skipTaskbar: true, alwaysOnTop: config.onTop !== "nie", show: false, title: "Argus", icon: path.join(__dirname, "assets", "icon.png"),
-    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false },
+    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false, autoplayPolicy: "no-user-gesture-required" }, // Startklang ohne Klick
   });
   // Vor dem Laden der Oberfläche registrieren: Systemende ist auch während des Starts möglich.
   win.on("session-end", () => { quitting = true; crash.clean(); });

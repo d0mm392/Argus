@@ -16,7 +16,7 @@ const KEEP = [
   "setBackend", "setCcModel", "ccNote", "setKey", "setAiProv", "setAiModel", "setAiBase", "setAiKey", "setAiShare",
   "setMic", "setMicDev", "setTts", "setVoice", "setVoiceTest", "setMemory",
   // Dienste
-  "setFriendsOn", "setSteamOn", "setSteamKey", "setSteamId", "setSteamHint", "dcSocialConnect", "dcSocialCancel", "dcSocialDisconnect", "dcSocialStatus", "dcSocialHelp", "setDcOnline", "dcFriendsUnavailable", "setDiscordOn", "setDiscord", "setDcBot", "dcBotState",
+  "setFriendsOn", "setSteamOn", "setSteamKey", "setSteamId", "setSteamHint", "setAuftakt", "setAuftaktTon", "dcSocialConnect", "dcSocialCancel", "dcSocialDisconnect", "dcSocialStatus", "dcSocialHelp", "setDcOnline", "dcFriendsUnavailable", "setDiscordOn", "setDiscord", "setDcBot", "dcBotState",
   "setOverlay", "setYtFilter", "ytFilterState", "setShareOpen", "setIobUrl", "setIobUser", "setIobPass", "setIobWrite", "setIobMsg",
   // Mining
   "setMiningOn", "setMineAddr", "fmRows", "fmNote", "fmAdd", "setPortalUrl", "setPortalLogin", "setPortalMsg", "setReportOn", "setFmNotify", "setOceanNotify",
