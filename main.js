@@ -342,7 +342,7 @@ const VOSK_JS = path.join(__dirname, "node_modules", "vosk-browser", "dist", "vo
 const MODEL_DIR = path.join(app.getPath("userData"), "voice");
 const MODEL_TGZ = path.join(MODEL_DIR, "model.tar.gz");
 const MODEL_ZIP_URL = process.env.JARVIS_MODEL_URL || "https://alphacephei.com/vosk/models/vosk-model-small-de-0.15.zip";
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".gz": "application/gzip" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".gz": "application/gzip" };
 
 // ---------- Werkzeuge, die Claude Code über argus-mcp.js aufrufen kann ----------
 let serverPort = 0;

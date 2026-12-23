@@ -1,40 +1,36 @@
 "use strict";
 // 0.62.0: Startanimation nach Domis Vorlage (Startanimation-fuer-Argus/auftakt.html): Teilchen sammeln sich,
-// mit dem zweiten Herzschlag aus startklang.wav erscheint das Zeichen, dann ARGUS, danach blendet Argus weich ein.
+// dann erscheint das Argus-Zeichen (wachsames Auge mit der Kugel als Iris), dann ARGUS, danach blendet Argus weich ein. Ohne Ton (Domi 23.12.).
 // Läuft einmal beim Programmstart, sobald das große Fenster offen ist. Klick oder Taste überspringt.
-// Abschaltbar unter Einstellungen › Allgemein › Start und Fenster (Startanimation, Startklang; gemerkt nur auf diesem PC).
+// Abschaltbar unter Einstellungen › Allgemein › Start und Fenster (gemerkt nur auf diesem PC). Dauer rund 5 s.
 (() => {
   const NAME = "ARGUS";
   const a = document.getElementById("auftakt"); if (!a) return;
   a.querySelector(".name").append(...[...NAME].map((b) => Object.assign(document.createElement("span"), { textContent: b })));
   const get = (k) => { try { return localStorage.getItem(k) !== "0"; } catch { return true; } };
   const put = (k, on) => { try { localStorage.setItem(k, on ? "1" : "0"); } catch {} };
-  const box = document.getElementById("setAuftakt"), boxTon = document.getElementById("setAuftaktTon");
+  const box = document.getElementById("setAuftakt");
   if (box) { box.checked = get("argusAuftakt"); box.addEventListener("change", () => { put("argusAuftakt", box.checked); if (box.checked) auftakt(() => true, true); }); }
-  if (boxTon) { boxTon.checked = get("argusAuftaktTon"); boxTon.addEventListener("change", () => put("argusAuftaktTon", boxTon.checked)); }
-  const ton = new Audio("start/startklang.wav"); ton.volume = 0.8;
-  const klang = () => { if (!get("argusAuftaktTon")) return Promise.resolve(); ton.currentTime = 0; return ton.play(); };
   let lauf = 0;
   async function auftakt(bereit) {
     const nr = ++lauf;
     const c = a.querySelector("canvas"), g = c.getContext("2d"), bild = a.querySelector("img"), lade = a.querySelector(".lade"), still = matchMedia("(prefers-reduced-motion: reduce)").matches || document.body.classList.contains("reduce-animations");
     a.hidden = false; lade.classList.remove("an"); a.getAnimations({ subtree: true }).forEach((x) => { if (!(x instanceof CSSAnimation)) x.cancel(); });
     let weg = false; const ende = () => { weg = true; }; a.onclick = ende; addEventListener("keydown", ende, { once: true });
-    try { await Promise.race([Promise.resolve(klang()), new Promise((r) => setTimeout(r, 1200))]); } catch {}
-    const t0 = performance.now(), SCHLAG = 920, warte = (ms) => new Promise((r) => { const f = () => (weg || nr !== lauf || performance.now() - t0 >= ms ? r() : setTimeout(f, 30)); f(); });
+    const t0 = performance.now(), SCHLAG = 1300, warte = (ms) => new Promise((r) => { const f = () => (weg || nr !== lauf || performance.now() - t0 >= ms ? r() : setTimeout(f, 30)); f(); });
     if (still) { bild.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, fill: "forwards" }); a.querySelectorAll(".name span").forEach((s) => s.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, fill: "forwards" })); }
     else {
       bild.animate([{ opacity: 0, transform: "scale(.72)", filter: "blur(16px) brightness(1.6)" }, { opacity: 1, transform: "scale(1)", filter: "blur(0) brightness(1)" }],
-        { duration: 1700, delay: SCHLAG - 40, easing: "cubic-bezier(.16,1,.3,1)", fill: "forwards" });
+        { duration: 2200, delay: SCHLAG - 40, easing: "cubic-bezier(.16,1,.3,1)", fill: "forwards" });
       a.querySelectorAll(".name span").forEach((s, i) => s.animate([{ opacity: 0, transform: `translate(${(i - (NAME.length - 1) / 2) * 26}px, 10px)`, filter: "blur(10px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }],
-        { duration: 1300, delay: SCHLAG + 350 + Math.abs(i - (NAME.length - 1) / 2) * 110, easing: "cubic-bezier(.16,1,.3,1)", fill: "forwards" }));
+        { duration: 1600, delay: SCHLAG + 450 + Math.abs(i - (NAME.length - 1) / 2) * 110, easing: "cubic-bezier(.16,1,.3,1)", fill: "forwards" }));
       const dpr = Math.min(devicePixelRatio || 1, 2), P = Array.from({ length: 170 }, (_, i) => ({ w: Math.random() * 6.283, r: 0.35 + Math.random() * 0.75, z: Math.random(), d: (Math.random() - 0.5) * 2.6, v: 0.25 + Math.random() * 0.9, s: Math.random() * 220, b: i % 3 }));
       const male = () => {
         if (a.hidden || nr !== lauf) return;
         const W = c.clientWidth, H = c.clientHeight; if (c.width !== Math.round(W * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
         const m = bild.getBoundingClientRect(), x0 = m.left + m.width / 2, y0 = m.top + m.height / 2, R = Math.hypot(W, H) / 2, t = performance.now() - t0;
         g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); g.globalCompositeOperation = "lighter"; g.lineCap = "round";
-        const kern = t < SCHLAG ? Math.pow(t / SCHLAG, 3) : Math.exp(-(t - SCHLAG) / 900), rad = 60 + 330 * kern;
+        const kern = t < SCHLAG ? Math.pow(t / SCHLAG, 3) : Math.exp(-(t - SCHLAG) / 1400), rad = 60 + 330 * kern;
         const l = g.createRadialGradient(x0, y0, 0, x0, y0, rad); l.addColorStop(0, `rgba(150,205,255,${(0.5 * kern).toFixed(3)})`); l.addColorStop(0.3, `rgba(41,151,255,${(0.32 * kern).toFixed(3)})`); l.addColorStop(1, "rgba(41,151,255,0)");
         g.fillStyle = l; g.fillRect(x0 - rad, y0 - rad, 2 * rad, 2 * rad);
         const ort = (p, u) => { if (u < SCHLAG) { const k = Math.min(1, Math.max(0, (u - p.s) / (SCHLAG - p.s))), e = 1 - k * k * k, w = p.w + p.d * (1 - e); return [x0 + Math.cos(w) * R * p.r * e, y0 + Math.sin(w) * R * p.r * e]; }
@@ -49,7 +45,7 @@
       };
       male();
     }
-    await warte(still ? 700 : 3000);
+    await warte(still ? 700 : 5000);
     if (!bereit()) { lade.classList.add("an"); while (!bereit() && performance.now() - t0 < 12000 && nr === lauf) await new Promise((r) => setTimeout(r, 60)); }
     if (nr !== lauf) return;
     removeEventListener("keydown", ende);
