@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "version": "0.62.0",
+  "source": "b1f3cd96147d6ba6d560cfb7fb89c79435547345",
+  "manifestFiles": 4864,
+  "installerSHA256": "f4faa494b595443aba93028480ac9e4eeb56f082d904a56397d5295ac3476637",
+  "channel": "updates",
+  "sourceArchiveSHA256": "897d30ece9969410a207f4d0679b372c110f3ca5b7e264467b2c6caa27ebfd8f",
+  "builtOn": "Linux (electron-builder 25.1.8 + wine), Discord-Helfer unverändert aus 0.59.3",
+  "tests": { "npmTest": "PASS (Unit 41/41, UI 65/65, eco, settings, designs, friends-setup-hint)", "startanimation": "Screenshots geprüft" },
+  "installerDiff": "+ resources/app/app/start/zeichen.png, startklang.wav, app/js/20-auftakt.js",
+  "notTested": "Keine Windows-VM-Prüfung, Startklang nicht hörbar geprüft."
+}

@@ -1,18 +1,16 @@
-version: 0.61.2
+version: 0.62.0
 files:
-  - url: Argus-Setup-0.61.2.exe
-    sha512: zulIYw3KWyh5Rj0YMAmwDVLb5cGvzZ6PGla292IE0d73yeAIqfFXUzoYcZZ8acQcie+jmIC/bqM7SdQ9Zz20Jg==
-    size: 98465377
-path: Argus-Setup-0.61.2.exe
-sha512: zulIYw3KWyh5Rj0YMAmwDVLb5cGvzZ6PGla292IE0d73yeAIqfFXUzoYcZZ8acQcie+jmIC/bqM7SdQ9Zz20Jg==
-releaseDate: '2026-12-22T19:21:20.644Z'
-releaseName: "Argus 0.61.2 – Freundeslisten und Links"
+  - url: Argus-Setup-0.62.0.exe
+    sha512: 8Ja7MTJ/9pEeoth2j3FWF0KqnSco0gTg1cmcde9u0YXzU64INnCmc7hst/SJKFYPmHVea7HcLoRpKsQ+aV+3vg==
+    size: 98586910
+path: Argus-Setup-0.62.0.exe
+sha512: 8Ja7MTJ/9pEeoth2j3FWF0KqnSco0gTg1cmcde9u0YXzU64INnCmc7hst/SJKFYPmHVea7HcLoRpKsQ+aV+3vg==
+releaseDate: '2026-12-23T18:43:30.998Z'
+releaseName: "Argus 0.62.0 – Startanimation"
 releaseNotes: |
-  # Argus 0.61.2 – Freundeslisten und Links
+  # Argus 0.62.0 – Startanimation
   
-  - Rechtsklick: „Steam-Liste“ und „Discord-Liste“ stehen direkt im Menü (auch beim Rechtsklick auf die Liste selbst) und schalten die Liste an und aus. Der Abschnitt „Freundesliste“ ist aus den Einstellungen raus.
-  - Freundesliste: Unter den Namen stehen keine Hinweise mehr („Du“, „Klick: Chat in Discord“). Die Ecken-Markierungen sind weg, Größe ziehen an der Ecke geht weiter.
-  - Discord: Der Knopf „Mit Discord verbinden“ verschwindet, solange du verbunden bist. Gesperrte Knöpfe sind sichtbar blass. Das Discord-Overlay ist raus.
-  - Links direkt in den Einstellungen: Steam-API-Schlüssel („kostenlos holen“) und eigener Discord-Bot („Bot anlegen“) öffnen den Browser.
-  - Wortmarke ARGUS: kein Pulsieren mehr, nur noch ein sehr langsamer, weicher Lichtverlauf.
-  - Diagnose: Jeder Discord-Schritt landet in der Blackbox.
+  - Neue Startanimation nach deiner Vorlage: Lichtteilchen sammeln sich, mit dem Herzschlag aus dem Startklang erscheint das Argus-Zeichen, dann der Schriftzug ARGUS, danach blendet Argus weich ein. Dauert etwa 3 Sekunden, ein Klick oder eine Taste überspringt sie.
+  - Läuft einmal pro Programmstart, sobald das große Fenster offen ist.
+  - Einstellungen › Allgemein › Start und Fenster: „Startanimation“ und „Startklang“ einzeln abschaltbar. Beim Einschalten spielt sie zur Probe ab.
+  - Bei „Animationen reduzieren“ nur ein kurzes Einblenden.
