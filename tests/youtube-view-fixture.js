@@ -20,7 +20,7 @@ async function setupYoutube({live=false}={}){
  vm.createContext(context);
  vm.runInContext(source.slice(begin,end)+"\nglobalThis.youtubeTest={open:ytEmbedShow,close:ytEmbedClose,style:ytAlphaAll,view:()=>ytView,filter:()=>ytBlocker,state:()=>ytFilterState};",context);
  const settings=source.indexOf("const SETTABLE ="),settingsEnd=source.indexOf("};",settings);
- const handler=source.indexOf('ipcMain.handle("set-config",'),handlerEnd=source.indexOf("// Befehle wie",handler);
+ const handler=source.indexOf('ipcMain.handle("set-config",'),handlerEnd=source.indexOf("function restartSoon",handler);
  if(settings<0||settingsEnd<0||handler<0||handlerEnd<0)throw Error("Config source boundaries changed");
  Object.assign(context,{tray:null,watch:null,backgroundPresentationController:null,applyShape:()=>{},writeNotesBackup:()=>{}});
  ipcMain.removeHandler("set-config");

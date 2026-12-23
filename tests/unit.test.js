@@ -80,34 +80,8 @@ test("R-SYS-5: bei integrierter plus eigener Grafikkarte zählt die eigene Karte
 });
 
 // R-BRIEF-2: Briefing kurz/ausführlich, abgewählte Teile fehlen
-test("R-BRIEF-2 Briefing respektiert Umfang und Auswahl", () => {
-  const B = require("../briefing"), d = { name: "Alex", hour: 8, wx: { cur: { temp: 12, code: 3 }, days: [{ max: 15, rain: 10 }, { max: 17, min: 8, code: 0 }] }, btc: { usd: { price: 60000, change: 1 } }, cur: "usd", news: ["a", "b", "c"] };
-  const s = B.build(d, { len: "short", parts: ["weather", "btc"] }), l = B.build(d, { len: "long", parts: ["weather", "headlines"] });
-  assert.equal(s.cards.length, 2); assert.ok(/Guten Morgen, Alex/.test(s.speech));
-  assert.ok(l.cards.some((c) => c[0] === "Morgen")); assert.ok(!l.cards.some((c) => c[0] === "Bitcoin"));
-});
-
 // R-POWER-1: Verbrauch aus Foreman-Feldern, Energie und Uptime im Report, Portal-Schätzung
-test("R-POWER-1 Leistung, Energie, Uptime und Portal-Schätzung", () => {
-  const F = require("../foreman"), os2 = require("os"), R = require("../report");
-  assert.equal(F.miner({ name: "a", power: 3400, active: true }).watt, 3400);
-  assert.equal(F.miner({ name: "b", power_kw: 3.2, active: true }).watt, 3200);
-  assert.equal(F.miner({ name: "c", power_limit: 3000, active: true }).watt, null);
-  R.init(fs.mkdtempSync(path.join(os2.tmpdir(), "rep-")));
-  R.record("T", [{ name: "a", on: true, watt: 3000 }, { name: "b", on: false, watt: 0 }]);
-  const f = R.build(R.dayKey()).farms[0];
-  assert.ok(f.kwh > 0.24 && f.kwh < 0.26); assert.equal(f.uptime, 0.5);
-});
-
 // R-PORTAL-1: Typ-Namen aus Liste, Objekt-Map und verschachtelten Feldern; Leistungsschätzung nur für laufende Miner
-test("R-PORTAL-1 Portal: Typnamen und Leistungsschätzung", () => {
-  const P = require("../portal"), miners = [{ state: "working", minerTypeId: 1 }, { state: "off", minerTypeId: 1 }, { state: "working", minerTypeId: 2 }];
-  const a = P.summarize(miners, [{ id: 1, name: "Modell A", power: 3000 }, { id: 2, model: { title: "Modell B" } }], null);
-  assert.deepEqual(a.models.map((m) => m.name).sort(), ["Modell A", "Modell B"]); assert.equal(a.power.w, 3000); assert.equal(a.power.of, 2);
-  const b = P.summarize(miners, { 1: { modelName: "Modell C", watt: 2500 } }, null);
-  assert.equal(b.models.find((m) => m.n === 2).name, "Modell C"); assert.equal(b.power.w, 2500);
-});
-
 // R-STEAM-1: „App Running“ (Spiel läuft) ist kein Download; „Update Running“ schon
 test("R-STEAM-1 Steam-Protokoll: laufendes Spiel gilt nicht als Download", async () => {
   const fs = require("fs"), os = require("os"), path = require("path");
@@ -126,26 +100,8 @@ test("R-STEAM-1 Steam-Protokoll: laufendes Spiel gilt nicht als Download", async
 });
 
 // R-PORTAL-2: Miner läuft = Ja/Nein-Feld, sonst Hashrate, sonst Zustandstext; Beispiel enthält keine Texte
-test("R-PORTAL-2 Portal: Zustand je Miner aus Feldern, nicht nur aus dem Zustandstext", () => {
-  const P = require("../portal");
-  const r = P.summarize([{ state: "off", hashrate: 100, serial: "ABC123" }, { state: "off", hashrate: 0 }, { state: "x", online: true }, { state: "broken" }], null, null);
-  assert.equal(r.up, 2); assert.equal(r.down, 2); assert.equal(r.total, 4);
-  assert.equal(r.typeSample.miners[0].serial, "(Text)"); assert.equal(r.typeSample.miners[0].state, "off");
-});
-
 // R-FMDASH-1: ohne Anmeldung/Schalter verändert das Dashboard-Modul keine Miner
-test("R-FMDASH-1 Foreman-Dashboard: apply ändert ohne Daten nichts", () => {
-  const F = require("../foremandash"); const ms = [{ name: "a.1", on: true, watt: 5 }];
-  F.apply(ms); assert.equal(ms[0].watt, 5); assert.equal(F.data().state, "off");
-});
-
 // R-IOB-1: ohne Einschalten keine Verbindung, Schalten ist standardmäßig gesperrt
-test("R-IOB-1 ioBroker: aus = keine Daten, Schalten gesperrt", async () => {
-  const I = require("../iobroker"); I.init({ on: false, url: "", pick: [{ id: "a.b" }] }, () => {});
-  assert.equal(I.data().state, "off"); assert.equal(I.browse("a").length, 0);
-  assert.equal((await I.setState("a.b", true)).ok, false);
-});
-
 // R-PACK-1: jede lokal geladene Datei von main.js steht in der Paketliste (sonst startet die installierte App nicht)
 test("R-PACK-1 Paketliste enthält alle von den Hauptdateien geladenen Module", () => {
   const fs = require("fs"), path = require("path"), root = path.join(__dirname, ".."), files = new Set(require("../package.json").build.files), miss = [];
@@ -173,18 +129,9 @@ async function mcpRun(extra, calls) {
   send({ id: 2, method: "tools/call", params: { name: "strata_fragen", arguments: { prompt: "Hallo" } } }); const c = await wait(2);
   p.kill(); return { names: l.result.tools.map((t) => t.name), c };
 }
-test("R-MCP-1 MCP-Server: schlank ohne KI-Werkzeuge, mit ARGUS_KI=1 strata_fragen mit verständlicher Meldung", async () => {
-  const slim = await mcpRun({ ARGUS_KI: "" });
-  assert.ok(slim.names.includes("gedaechtnis_suchen") && slim.names.includes("datei_lesen") && !slim.names.includes("strata_fragen") && !slim.names.includes("lokale_ki"));
-  assert.ok(slim.c.result.isError && /abgeschaltet/.test(slim.c.result.content[0].text));
-  const full = await mcpRun({ ARGUS_KI: "1" });
-  assert.ok(full.names.includes("strata_fragen") && !full.names.includes("lokale_ki"));
-  assert.ok(full.c.result.isError && /Strata läuft gerade nicht/.test(full.c.result.content[0].text));
-});
-
-// R-START-1: Die Konfiguration wird geladen, bevor ioBroker, Foreman-Dashboard und Portal ihre Schalter lesen (sonst bleiben sie nach jedem Neustart aus)
-test("R-START-1 loadConfig vor den init-Aufrufen von iob, fmdash und portal", () => {
-  const src = require("fs").readFileSync(require("path").join(__dirname, "..", "main.js"), "utf8"), at = (re) => src.search(re), lc = at(/app\.whenReady\(\)\.then\(async \(\) => \{\s*(?:startStep\("[^"]+", \(\) => )?loadConfig\(\)/); // ab 0.58.27 abgesichert über startStep
-  assert.ok(lc > 0, "loadConfig steht nicht am Anfang von whenReady");
-  for (const re of [/iob\.init\(/, /fmdash\.init\(/, /portal\.init\(/]) assert.ok(at(re) > lc, String(re));
+test("R-MCP-1 MCP-Server: nur Gedächtnis und Dateien, keine KI-Werkzeuge", async () => {
+  const r = await mcpRun({});
+  assert.ok(r.names.includes("gedaechtnis_suchen") && r.names.includes("datei_lesen"));
+  assert.ok(!r.names.some((n) => ["strata_fragen", "lokale_ki", "systemstatus", "oeffnen"].includes(n)), r.names.join());
+  assert.ok(r.c.result.isError && /Unbekanntes Werkzeug/.test(r.c.result.content[0].text));
 });

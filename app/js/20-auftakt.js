@@ -2,6 +2,7 @@
 // 0.62.0: Startanimation nach Domis Vorlage (Startanimation-fuer-Argus/auftakt.html): Teilchen sammeln sich,
 // dann erscheint das Argus-Zeichen (wachsames Auge mit der Kugel als Iris), dann ARGUS, danach blendet Argus weich ein. Ohne Ton (Domi 23.12.).
 // Läuft einmal beim Programmstart, sobald das große Fenster offen ist. Klick oder Taste überspringt.
+// 0.63.0: das Auge schaut sich einmal um (links, rechts) und blinzelt (Domi 23.12.). Dauer rund 6 s.
 // Abschaltbar unter Einstellungen › Allgemein › Start und Fenster (gemerkt nur auf diesem PC). Dauer rund 5 s.
 (() => {
   const NAME = "ARGUS";
@@ -14,7 +15,7 @@
   let lauf = 0;
   async function auftakt(bereit) {
     const nr = ++lauf;
-    const c = a.querySelector("canvas"), g = c.getContext("2d"), bild = a.querySelector("img"), lade = a.querySelector(".lade"), still = matchMedia("(prefers-reduced-motion: reduce)").matches || document.body.classList.contains("reduce-animations");
+    const c = a.querySelector("canvas"), g = c.getContext("2d"), bild = a.querySelector(".zeichen"), lade = a.querySelector(".lade"), still = matchMedia("(prefers-reduced-motion: reduce)").matches || document.body.classList.contains("reduce-animations");
     a.hidden = false; lade.classList.remove("an"); a.getAnimations({ subtree: true }).forEach((x) => { if (!(x instanceof CSSAnimation)) x.cancel(); });
     let weg = false; const ende = () => { weg = true; }; a.onclick = ende; addEventListener("keydown", ende, { once: true });
     const t0 = performance.now(), SCHLAG = 1300, warte = (ms) => new Promise((r) => { const f = () => (weg || nr !== lauf || performance.now() - t0 >= ms ? r() : setTimeout(f, 30)); f(); });
@@ -24,6 +25,12 @@
         { duration: 2200, delay: SCHLAG - 40, easing: "cubic-bezier(.16,1,.3,1)", fill: "forwards" });
       a.querySelectorAll(".name span").forEach((s, i) => s.animate([{ opacity: 0, transform: `translate(${(i - (NAME.length - 1) / 2) * 26}px, 10px)`, filter: "blur(10px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }],
         { duration: 1600, delay: SCHLAG + 450 + Math.abs(i - (NAME.length - 1) / 2) * 110, easing: "cubic-bezier(.16,1,.3,1)", fill: "forwards" }));
+      // Umschauen und Blinzeln, nachdem das Zeichen steht: Iris-Gruppe wandert, Lider schließen sich kurz
+      const blick = bild.querySelector(".az-blick"), lo = bild.querySelector(".az-lid-o"), lu = bild.querySelector(".az-lid-u"), weich = "cubic-bezier(.45,0,.25,1)";
+      blick.animate([{ transform: "none", offset: 0 }, { transform: "translate(-17px,-3px)", offset: 0.16 }, { transform: "translate(-17px,-3px)", offset: 0.36 },
+        { transform: "translate(17px,-2px)", offset: 0.56 }, { transform: "translate(17px,-2px)", offset: 0.74 }, { transform: "none", offset: 0.9 }, { transform: "none", offset: 1 }],
+        { duration: 2300, delay: 3000, easing: weich, fill: "forwards" });
+      for (const [el, d] of [[lo, -76], [lu, 76]]) el.animate([{ transform: `translateY(${d}px)` }, { transform: "translateY(0)", offset: 0.45 }, { transform: "translateY(0)", offset: 0.55 }, { transform: `translateY(${d}px)` }], { duration: 260, delay: 5300, easing: "ease-in-out" });
       const dpr = Math.min(devicePixelRatio || 1, 2), P = Array.from({ length: 170 }, (_, i) => ({ w: Math.random() * 6.283, r: 0.35 + Math.random() * 0.75, z: Math.random(), d: (Math.random() - 0.5) * 2.6, v: 0.25 + Math.random() * 0.9, s: Math.random() * 220, b: i % 3 }));
       const male = () => {
         if (a.hidden || nr !== lauf) return;
@@ -45,7 +52,7 @@
       };
       male();
     }
-    await warte(still ? 700 : 5000);
+    await warte(still ? 700 : 5900);
     if (!bereit()) { lade.classList.add("an"); while (!bereit() && performance.now() - t0 < 12000 && nr === lauf) await new Promise((r) => setTimeout(r, 60)); }
     if (nr !== lauf) return;
     removeEventListener("keydown", ende);

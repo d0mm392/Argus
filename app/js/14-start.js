@@ -16,19 +16,10 @@
     opacity = { ...opacity, ...(cfg.opacity || {}) }; applyOpacity();
     window.argus.onNotice?.((t) => { notice(t); log(t); refreshBackend(); });
     theme = { hue: cfg.themeHue ?? 205, regions: cfg.themeRegions || "bunt" }; applyTheme();
-    setTts(cfg.voiceOutput !== false);
-    const onVoice = (s) => {
-      voice.ready = !!s.ready; voice.status = s.text;
-      if (!s.ready) { notice(s.text); $("capRegion").textContent = s.text; }
-      else if (cfg.micOnStart && !voice.on && !voice.userOff) startVoice();
-    };
-    window.argus.onVoiceStatus(onVoice);
+    setTts(false); // 0.63.0: keine Stimme mehr
     alertsVoice = !!cfg.systemAlertsVoice;
     window.argus.onSystem(onSystem);
     onSystem(cfg.system);
-    onVoice(cfg.voice);
-    await refreshBackend();
-    log("KI: " + backend.label);
   }
 
   resize();

@@ -25,36 +25,9 @@
     return row;
   }
 
-  // ---------- KI (läuft im Hauptprozess: Claude API, Ollama oder Demo) ----------
-  let backend = { kind: "wait" };
-  async function refreshBackend() {
-    backend = await window.argus.backendInfo();
-    const el = $("backend"); el.dataset.kind = backend.kind; el.querySelector("span").textContent = backend.label;
-    aiName = backend.kind === "ollama" || backend.kind === "strata" ? "Lokal" : backend.kind === "demo" ? "Argus" : backend.kind === "openai" ? String(backend.label).split(" · ")[0] : "Claude";
-  }
-
-  // ---------- Lokale KI (Ollama): Einrichtung und Fortschritt ----------
-  let localPhase = "";
-  function onLocalAI(st) {
-    const changed = st.phase !== localPhase; localPhase = st.phase;
-    if (st.phase === "ready") { notice(""); if (changed) { log(st.text); refreshBackend(); } return; }
-    if (st.phase === "off") { notice(""); if (changed) refreshBackend(); return; }
-    if (st.phase === "missing" || st.phase === "error") {
-      const el = $("notice"); el.textContent = st.text + " ";
-      const a = document.createElement("a"); a.href = "#"; a.textContent = "Erneut versuchen";
-      a.addEventListener("click", (e) => { e.preventDefault(); window.argus.setupLocal(); });
-      el.append(a);
-    } else notice(st.text);
-    if (changed) { log(st.text); refreshBackend(); }
-    if (st.phase === "pull" || st.phase === "install") $("capRegion").textContent = st.text;
-  }
-  window.argus.onLocalAI(onLocalAI);
-  $("setOllamaOn").addEventListener("change", (e) => { window.argus.setConfig({ ollamaOff: !e.target.checked }); ollamaRows(!e.target.checked, false); });
-  // Ollama-Felder nur zeigen, wenn Ollama genutzt wird (ohne Strata-Ordner bleibt der Schalter sichtbar, sonst käme man nicht zurück)
-  const ollamaRows = (off, hasStrata) => document.querySelectorAll(".ollama-only").forEach((e) => { e.hidden = off && (hasStrata || !e.querySelector("#setOllamaOn")); });
-  $("setStrataWake").addEventListener("change", (e) => window.argus.setConfig({ strataWake: e.target.checked }));
-  window.argus.getConfig?.().then((c) => { $("setOllamaOn").checked = !c.ollamaOff; $("setStrataWake").checked = c.strataWake !== false; ollamaRows(c.ollamaOff, !!c.strata?.dir); });
-  window.argus.localAI().then(onLocalAI);
+  // 0.63.0: KI und lokale KI sind entfernt; refreshBackend bleibt als leere Stelle für ältere Aufrufer
+  const backend = { kind: "none", label: "aus" };
+  async function refreshBackend() {}
 
   // ---------- Groß / Klein ----------
   let autoExpanded = false, collapseTimer = null;

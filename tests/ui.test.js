@@ -44,11 +44,6 @@ run(async ({ w, ev, wait, check, menus, app }) => {
   await ev(`setFriendsOn(true); true`); await click("[data-pg=Start]"); await wait(600);
   check("R-PAGE-3 Freundesliste auf Gaming schließen lässt sie auf Start stehen", fStart === true && fGame === false, { fStart, fGame });
   await click("[data-pg=Start]"); await wait(800);
-  await click("[data-pg=Trading]"); await wait(800);
-  const tr = await ev(`({ w: ["tMkt","tWatch","tPort"].map((i)=>!document.getElementById(i).hidden && !document.getElementById(i).classList.contains("gone")), rows: document.querySelectorAll("#tWatchBody .t-row").length, pg: page })`);
-  await click("[data-pg=Start]"); await wait(600);
-  const trS = await ev(`["tMkt","tWatch","tPort"].map((i)=>document.getElementById(i).hidden || document.getElementById(i).classList.contains("gone"))`);
-  check("R-TRADE-1 Trading-Seite zeigt Markt, Watchlist, Portfolio; Start zeigt sie nicht", tr.pg === "Trading" && tr.w.every(Boolean) && tr.rows >= 1 && trS.every(Boolean), { tr, trS });
   // R-MENU-1..3: Rechtsklick-Menü
   const menuTest = async (page) => {
     await click(`[data-pg=${page}]`); await wait(1000);
@@ -84,25 +79,6 @@ run(async ({ w, ev, wait, check, menus, app }) => {
   // R-DLG-1: Dialoge sind bedienbar (Mitte des Dialogs liegt wirklich oben, Abbrechen und × schließen)
   const tabsVis = await ev(`[...document.querySelectorAll('#pageTabs button')].filter(b=>b.offsetWidth).map(b=>b.dataset.pg)`);
   check("R-SLIM-1 Reiter Mining, Gaming und Trading sind unsichtbar (0.61)", !tabsVis.some((p) => ["Mining", "Gaming", "Trading"].includes(p)), tabsVis);
-  // R-BRIEF-1: Briefing-Karte liegt oben, Esc und × schließen
-  await ev(`window.runBriefing({ title: "Guten Tag", cards: [["Wetter","12 Grad"]], speech: "" }); true`); await wait(300);
-  const bf = await ev(`(()=>{ const c=document.getElementById("briefCard"); if(!c) return {none:true}; const r=c.getBoundingClientRect(); const t=document.elementFromPoint(r.left+r.width/2,r.top+20); return { onTop: !!t && c.contains(t) }; })()`);
-  await ev(`document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"})); true`); await wait(150);
-  const bfGone = await ev(`!document.getElementById("briefCard")`);
-  check("R-BRIEF-1 Briefing-Karte oben, Esc schließt", bf.onTop && bfGone, { bf, bfGone });
-  // R-VOICE-2: Stimmen-Verwaltung ist da (Liste oder Windows-Hinweis) und Briefing-Einstellungen sind eingebunden
-  const vb = await ev(`(async()=>{ const l = await window.argus.voiceList(); return { box: !!document.getElementById("voiceBox"), n: l.voices.length, dir: !!l.dir, brief: !!document.getElementById("setBriefOn") }; })()`);
-  check("R-VOICE-2 Stimmen-Verwaltung und Briefing-Einstellungen vorhanden", vb.box && vb.n >= 3 && vb.dir && vb.brief, vb);
-  const pf = await ev(`[fmtPower(3500), fmtPower(1250000), fmtEnergy(84.2), fmtEnergy(2500)]`);
-  check("R-POWER-2 Anzeige: kW, ab 1000 kW MW; kWh, ab 1000 MWh", pf[0] === "3,50 kW" && pf[1] === "1,25 MW" && pf[2] === "84,2 kWh" && pf[3] === "2,50 MWh", pf);
-  // R-TRADE-2: Position lässt sich über ✎ und per Klick auf die Zeile bearbeiten
-  await click("[data-pg=Trading]"); await wait(500);
-  await ev(`tradeCfg.port = [{s:"BTC",t:"c",q:0.5,c:50000}]; tradeRender(); true`); await wait(300);
-  await ev(`document.querySelector("#tPortBody .t-row .t-x").click(); true`); await wait(200);
-  const te = await ev(`({ open: !document.getElementById("tAdd").hidden, qty: document.getElementById("tAddQty").value })`);
-  await ev(`document.getElementById("tAddQty").value = "2"; document.getElementById("tAddForm").requestSubmit(); true`); await wait(300);
-  const te2 = await ev(`JSON.stringify(tradeCfg.port)`);
-  check("R-TRADE-2 Position bearbeiten (✎) öffnet mit Werten und speichert", te.open && te.qty === "0.5" && /"q":2/.test(te2) && !/0\.5/.test(te2), { te, te2 });
   await click("[data-pg=Start]"); await wait(400);
   // R-SYM-1: Symbiont: Neuronen liegen innerhalb der Masse; alle Aktivitäts- und Neuronen-Stile zeichnen ohne Fehler
   await ev(`shape = "symbiont"; resize(); true`); await wait(1800);

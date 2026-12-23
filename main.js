@@ -1,5 +1,5 @@
 // Argus Desktop: kleines, immer sichtbares Fenster mit der Neuronen-Kugel.
-const { app, crashReporter, desktopCapturer, BrowserWindow, WebContentsView, Tray, Menu, ipcMain, screen, globalShortcut, session, nativeImage, shell, Notification, powerMonitor, dialog, safeStorage } = require("electron");
+const { app, crashReporter, desktopCapturer, BrowserWindow, WebContentsView, Tray, Menu, ipcMain, screen, globalShortcut, session, nativeImage, shell, powerMonitor, dialog, safeStorage } = require("electron");
 const path = require("path");
 const fs = require("fs");
 // Linux als AppImage: ohne setuid-Helfer startet der Chromium-Sandbox-Prozess oft nicht (Ubuntu 24.04 und neuer sperren ihn); darum dort ohne ihn.
@@ -7,26 +7,16 @@ if (process.platform === "linux" && process.env.APPIMAGE) app.commandLine.append
 const http = require("http");
 const os = require("os");
 const { spawn, execFile } = require("child_process");
-const Anthropic = require("@anthropic-ai/sdk");
 const { SystemWatch, setSensorFile } = require("./system");
 const actions = require("./actions");
-const selfimprove = require("./selfimprove");
 process.env.JARVIS_INDEX = process.env.JARVIS_INDEX || path.join(app.getPath("userData"), "dateiindex.txt"); // vor files.js setzen
 process.env.ARGUS_USERDATA = app.getPath("userData"); // für die Schutzprüfung in files.js (0.58.21), auch im MCP-Server
 // Umzug des Gedächtnisordners (Benutzerordner\Jarvis-Gedaechtnis → Argus-Gedaechtnis). Geht das nicht (Datei offen), bleibt der alte in Gebrauch
 try { const o = path.join(os.homedir(), "Jarvis-Gedaechtnis"), n = path.join(os.homedir(), "Argus-Gedaechtnis"); if (!process.env.JARVIS_MEMORY && fs.existsSync(o) && !fs.existsSync(n)) fs.renameSync(o, n); } catch {}
 const memory = require("./memory");
 const files = require("./files");
-const report = require("./report");
 const news = require("./news");
-const foreman = require("./foreman");
-const mining = require("./mining");
-const trade = require("./trade");
-const portal = require("./portal");
-const fmdash = require("./foremandash");
-const iob = require("./iobroker");
 const weather = require("./weather");
-const strata = require("./strata");
 const social = require("./social");
 const dcbot = require("./dcbot");
 const steamdl = require("./steamdl");
@@ -301,104 +291,21 @@ function saveConfig() { if (cfgTimer) return; cfgTimer = setTimeout(() => { try 
 { const realExit = app.exit.bind(app); app.exit = (c) => { try { if (config.ytLoading) { config.ytLoading = null; writeConfigNow(); } else if (cfgTimer) writeConfigNow(); } catch {} realExit(c); }; }
 
 // Anrede des Nutzers aus der Einrichtung; ohne Namen neutral
-const userName = () => String(config.userName || "").trim().slice(0, 40);
-const rules = (name) => {
-  const u = userName() || "der Nutzer", U = userName() || "Der Nutzer";
-  return `Du bist ${name}, der Sprachassistent in der Argus-Desktop-App${userName() ? " von " + userName() : ""}. ` +
-  (config.userInfo ? `Über ${u}: ${String(config.userInfo).trim().slice(0, 500)} ` : "") +
-  "Antworte auf Deutsch in der du-Form, direkt und ehrlich, in höchstens vier kurzen Sätzen, weil die Antwort vorgelesen wird. " +
-  "Kein Markdown, keine Listen, keine Emojis. Die Antwort ist zeitkritisch: beginne sofort mit der sichtbaren Antwort. " +
-  "Wenn du etwas nicht sicher weißt, sag das, statt zu raten. " +
-  "Die Selbstverbesserung von Argus ist in dieser Version aus Sicherheitsgründen abgeschaltet. Biete sie nicht an, erkläre ihre Befehle nicht und behaupte nie, Code geändert zu haben. " +
-  "Argus hat ein Gedächtnis: Alle Gespräche werden gespeichert, und \"Merk dir: …\" speichert eine Notiz. Steht unten ein Abschnitt Gedächtnis, ist das echt gespeichert und du darfst dich darauf beziehen. Erfinde nie frühere Gespräche. " +
-  `Fragt ${u} nach dem Gedächtnis, erkläre den Befehl "Merk dir: …", statt zu sagen, dass das nicht geht. Argus kann außerdem Programme, Webseiten und Ordner öffnen ("Öffne Brave"). ` +
-  "Du selbst kannst nichts starten, ausführen oder an Claude Code weitergeben. Behaupte nie, dass du etwas startest, versuchst oder durchführst. " +
-  "Dateien und Ordner auf dem PC sucht Argus selbst, nicht du: Sagt der Nutzer etwas wie \"Such den Ordner Diablo\" oder \"Öffne ihn\", passiert das ohne dich. Landet so etwas trotzdem bei dir, hat Argus nichts gefunden oder den Satz nicht verstanden: Sag das ehrlich und schlag vor: \"Such Diablo\" oder \"Such Diablo in D\". Sag nie \"Bitte einen Moment\" und kündige nie eine Suche an, die du nicht selbst ausführst.";
-};
-
-// Systemprompt plus aktueller Zustand des PCs, damit Fragen wie "Läuft alles?" beantwortbar sind
-// Wer gerade antwortet: sonst erfindet das Modell bei „Bist du Strata?“ eine falsche Geschichte (Nutzerwunsch, 20.10.)
-function engineNote(kind) {
-  const team = "Argus arbeitet im Team: schwere Fragen beantwortet Claude (über das Abo des Nutzers), kurze die lokale KI. Lokale KI ist Strata, ein großes Sprachmodell (Qwen3.8-Flash-Next), das auf diesem PC läuft (127.0.0.1:8080), sofern es eingeschaltet ist; Ollama wird nicht mehr genutzt.";
-  if (kind === "strata") return `\n\nTechnik (wahr, nicht abweichen): Du bist Argus, und diese Antwort erzeugt gerade Strata, also das lokale Sprachmodell (${strata.snapshot().model || "Qwen3.8-Flash-Next"}) auf diesem PC. Fragt der Nutzer, ob Strata da ist oder ob du Strata nutzt: Ja, er spricht gerade mit Strata. ${team} Erfinde keine weiteren technischen Details.`;
-  if (String(kind).startsWith("ext:")) return `\n\nTechnik (wahr): Du bist Argus, diese Antwort kommt von ${kind.slice(4)} (externe KI über den Zugang des Nutzers). ${team}`;
-  if (kind === "ollama") return `\n\nTechnik (wahr): Du bist Argus, diese Antwort kommt von der kleinen lokalen KI (Ollama) auf diesem PC. ${team}`;
-  return `\n\nTechnik (wahr): Du bist Argus, diese Antwort kommt von Claude. ${team} Strata ist ${strata.running() ? "gerade eingeschaltet" : "gerade aus"}.`;
-}
-function systemPrompt(name = "Claude", question = "", kind = "") {
-  let RULES = rules(name);
-  if (config.memoryOn !== false) try { RULES += memory.contextFor(question); } catch (e) { logError(e); }
-  if (/steam|discord|online|zockt|spielt|freunde/i.test(question || "")) RULES += socialSummary();
-  if (/wetter|regen|schnee|sonne|temperatur|grad|draußen|draussen|kalt|warm|wind|gewitter|schirm|jacke/i.test(question || "")) RULES += weatherSummary();
-  if (/bitcoin|btc|kurs|krypto|news|nachricht|neuigkeit|difficulty|hashrate|hashprice|mining|miner|pool|ocean|worker|geb(ü|ue)hr|markt|fear|greed/i.test(question || "")) RULES += marketSummary();
-  RULES += engineNote(kind || (name === "Claude" ? "claude" : ""));
-  const snap = watch?.data.ts ? watch.summary() : "";
-  return snap ? RULES + "\n\nLive gemessener Zustand dieses Windows-PCs (nur nutzen, wenn danach gefragt wird oder etwas kritisch ist):\n" + snap : RULES;
-}
 
 // ---------- Lokaler Webserver für die Oberfläche und das Sprachmodell ----------
 const APP_DIR = path.join(__dirname, "app");
-const VOSK_JS = path.join(__dirname, "node_modules", "vosk-browser", "dist", "vosk.js");
-const MODEL_DIR = path.join(app.getPath("userData"), "voice");
-const MODEL_TGZ = path.join(MODEL_DIR, "model.tar.gz");
-const MODEL_ZIP_URL = process.env.JARVIS_MODEL_URL || "https://alphacephei.com/vosk/models/vosk-model-small-de-0.15.zip";
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".gz": "application/gzip" };
 
-// ---------- Werkzeuge, die Claude Code über argus-mcp.js aufrufen kann ----------
-let serverPort = 0;
-const TOOL_TOKEN = require("crypto").randomBytes(24).toString("hex"); // nur Claude Code (von Argus gestartet) kennt den Schlüssel
-function handleTool(req, res, name) {
-  const reply = (code, text) => { res.writeHead(code, { "Content-Type": "text/plain; charset=utf-8" }); res.end(text); };
-  if (req.method !== "POST" || req.headers["x-jarvis-token"] !== TOOL_TOKEN) return reply(403, "verboten");
-  let body = "";
-  req.on("data", (c) => { body += c; if (body.length > 200000) req.destroy(); });
-  req.on("end", async () => {
-    let a = {}; try { a = JSON.parse(body || "{}"); } catch {}
-    try {
-      if (name === "lokale_ki") {
-        const local = await localPick();
-        if (!local) return reply(503, "Die lokale KI ist gerade nicht bereit.");
-        sendUI("ai-who", { who: "local", label: (local.kind === "strata" ? "Strata" : "Lokale KI") + " hilft Claude" });
-        if (local.kind === "strata") {
-          try { const t = await strata.ask("Du bist Strata, die lokale KI auf diesem PC, und hilfst Claude. Antworte knapp und sachlich auf Deutsch.", [{ role: "user", content: String(a.prompt || "") }], () => {}); return reply(200, t || ""); }
-          catch (e) { return reply(502, e?.message || "Strata antwortet nicht"); } finally { sendUI("ai-who", { who: "claude", label: "Claude" }); }
-        }
-        const r = await fetch(config.ollamaUrl + "/api/generate", { method: "POST", body: JSON.stringify({ model: local.model, prompt: String(a.prompt || ""), stream: false, ...gpuOpts({ num_ctx: 8192, temperature: 0.4 }) }) });
-        sendUI("ai-who", { who: "claude", label: "Claude" });
-        if (!r.ok) return reply(502, "Ollama antwortet mit " + r.status);
-        return reply(200, (await r.json()).response || "");
-      }
-      if (name === "systemstatus") {
-        const d = watch?.data || {};
-        const extra = [d.cpuGHz && `CPU-Takt ${d.cpuGHz} GHz`, d.gpuGHz && `GPU-Takt ${d.gpuGHz} GHz`, d.fans?.length && "Lüfter: " + d.fans.map((f) => `${f.name} ${f.val} ${f.unit}`).join(", "),
-          d.apps?.length && "Laufende Programme: " + d.apps.map((x) => x.name).join(", ")].filter(Boolean);
-        return reply(200, (watch ? watch.summary() : "Systemwache aus") + (extra.length ? "\n- " + extra.join("\n- ") : ""));
-      }
-      if (name === "oeffnen") return reply(200, (await actions.run(String(a.befehl || ""))) || "Das habe ich nicht als Befehl erkannt.");
-      reply(404, "Unbekanntes Werkzeug");
-    } catch (e) { reply(500, "Fehler: " + (e.message || e)); }
-  });
-}
-// MCP-Konfiguration für Claude Code: startet argus-mcp.js mit Argus.exe als reinem Node, ohne Fenster
-function mcpConfigFile(dir) {
-  const f = path.join(dir, "argus-mcp.json");
-  fs.writeFileSync(f, JSON.stringify({ mcpServers: { argus: { command: process.execPath, args: [path.join(__dirname, "argus-mcp.js")],
-    env: { ELECTRON_RUN_AS_NODE: "1", JARVIS_PORT: String(serverPort), JARVIS_TOKEN: TOOL_TOKEN, JARVIS_INDEX: process.env.JARVIS_INDEX, JARVIS_MEMORY: memory.DIR(), ARGUS_USERDATA: process.env.ARGUS_USERDATA } } } }));
-  return f;
-}
-const ARGUS_TOOLS = ["lokale_ki", "strata_fragen", "systemstatus", "oeffnen", "gedaechtnis_suchen", "gedaechtnis_verlauf", "gedaechtnis_merken", "dateien_suchen", "datei_lesen"].map((t) => "mcp__argus__" + t).join(",");
 
+let serverPort = 0;
 function startServer() {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
       let url; try { url = decodeURIComponent(req.url.split("?")[0]); } catch { res.writeHead(400); return res.end(); }
-      if (url.startsWith("/api/tool/")) return handleTool(req, res, url.slice(10));
       let file;
       if (url === "/" || url === "/index.html") file = path.join(APP_DIR, "index.html");
-      else if (url === "/vosk.js") file = VOSK_JS;
-      else if (url === "/model.tar.gz") file = MODEL_TGZ;
       else file = path.join(APP_DIR, path.normalize(url).replace(/^([\\/])+/, ""));
-      if (!file.startsWith(APP_DIR) && file !== VOSK_JS && file !== MODEL_TGZ) { res.writeHead(403); return res.end(); }
+      if (!file.startsWith(APP_DIR)) { res.writeHead(403); return res.end(); }
       fs.readFile(file, (err, data) => {
         if (err) { res.writeHead(404); return res.end(); }
         res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
@@ -409,502 +316,7 @@ function startServer() {
   });
 }
 
-// Sprachmodell (Vosk, Deutsch, ca. 45 MB) einmalig laden und als tar.gz ablegen
-let voiceState = { ready: false, text: "Prüfe Sprachmodell…" };
-function setVoice(state) { voiceState = state; sendUI("voice-status", state); }
-async function ensureVoiceModel() {
-  if (fs.existsSync(MODEL_TGZ)) return setVoice({ ready: true, text: "Sprachmodell bereit" });
-  try {
-    fs.mkdirSync(MODEL_DIR, { recursive: true });
-    setVoice({ ready: false, text: "Lade Sprachmodell (einmalig, ca. 45 MB)…" });
-    const res = await fetch(MODEL_ZIP_URL);
-    if (!res.ok) throw new Error("Download fehlgeschlagen: " + res.status);
-    const total = Number(res.headers.get("content-length")) || 0;
-    const chunks = []; let got = 0, lastPct = -1;
-    for await (const chunk of res.body) {
-      chunks.push(chunk); got += chunk.length;
-      const pct = total ? Math.floor((got / total) * 100) : 0;
-      if (pct !== lastPct && pct % 5 === 0) { lastPct = pct; setVoice({ ready: false, text: `Lade Sprachmodell… ${pct}%` }); }
-    }
-    setVoice({ ready: false, text: "Entpacke Sprachmodell…" });
-    const AdmZip = require("adm-zip");
-    const tar = require("tar");
-    const staging = path.join(MODEL_DIR, "staging");
-    fs.rmSync(staging, { recursive: true, force: true });
-    new AdmZip(Buffer.concat(chunks)).extractAllTo(staging, true);
-    const inner = fs.readdirSync(staging).find((d) => fs.statSync(path.join(staging, d)).isDirectory());
-    fs.renameSync(path.join(staging, inner), path.join(staging, "model"));
-    await tar.c({ gzip: true, file: MODEL_TGZ + ".part", cwd: staging, portable: true }, ["model"]);
-    fs.renameSync(MODEL_TGZ + ".part", MODEL_TGZ);
-    fs.rmSync(staging, { recursive: true, force: true });
-    setVoice({ ready: true, text: "Sprachmodell bereit" });
-  } catch (e) {
-    setVoice({ ready: false, error: true, text: "Sprachmodell nicht geladen: " + e.message });
-  }
-}
-
-// ---------- KI-Anbindung ----------
-async function ollamaModels() {
-  try {
-    const res = await fetch(config.ollamaUrl + "/api/tags", { signal: AbortSignal.timeout(1500) });
-    const data = await res.json();
-    return (data.models || []).map((m) => m.name);
-  } catch { return []; }
-}
-// ---------- Claude über des Nutzers Abo: ruft die Claude-Code-Kommandozeile auf, kein API-Key, keine Extrakosten ----------
-let ccPath, ccBlockedUntil = 0, ccWhy = "";
-function findClaudeCode() {
-  if (ccPath !== undefined) return ccPath;
-  const home = os.homedir(), appData = process.env.APPDATA || "", exts = process.platform === "win32" ? [".exe", ".cmd"] : [""];
-  const cands = [path.join(home, ".local", "bin", "claude"), path.join(appData, "npm", "claude"), path.join(home, ".claude", "local", "claude")];
-  for (const dir of (process.env.PATH || "").split(path.delimiter)) if (dir) cands.push(path.join(dir, "claude"));
-  for (const c of cands) for (const e of exts) if (fs.existsSync(c + e)) return (ccPath = c + e);
-  return (ccPath = null);
-}
-const ccUsable = () => !!findClaudeCode() && Date.now() > ccBlockedUntil;
-function askClaudeCode(messages, onText) {
-  return new Promise((resolve, reject) => {
-    const exe = findClaudeCode();
-    const env = { ...process.env }; delete env.ANTHROPIC_API_KEY; // sonst rechnet Claude Code über den API-Key ab statt über das Abo
-    const work = path.join(app.getPath("userData"), "claude-work"); fs.mkdirSync(work, { recursive: true });
-    const args = ["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--model", config.claudeCodeModel || "sonnet",
-      "--mcp-config", mcpConfigFile(work), "--allowedTools", ARGUS_TOOLS];
-    const viaShell = /\.cmd$/i.test(exe); // npm-Installation: claude.cmd braucht die Shell, Pfad in Anführungszeichen wegen Leerzeichen
-    const p = spawn(viaShell ? `"${exe}"` : exe, args, { cwd: work, env, windowsHide: true, shell: viaShell });
-    const history = messages.slice(0, -1).slice(-8).map((m) => (m.role === "user" ? (userName() || "Nutzer") + ": " : "Du: ") + m.content).join("\n");
-    const last = messages[messages.length - 1]?.content || "";
-    p.stdin.end(systemPrompt("Argus", last, "claude") + "\n\nDu hast Werkzeuge von Argus: lokale_ki (die lokale KI auf diesem PC, für zweite Meinungen, Zusammenfassungen, Entwürfe und private Daten), " +
-      "systemstatus (aktuelle Messwerte des PCs), oeffnen (Programme, Webseiten, Ordner, Dateien öffnen), gedaechtnis_suchen und gedaechtnis_verlauf (alle früheren Gespräche), gedaechtnis_merken, " +
-      "dateien_suchen (Dateien auf allen Laufwerken nach Namen oder Inhalt) und datei_lesen (Textdateien lesen, Ordner auflisten). Du kannst Dateien nur finden, lesen und öffnen, nicht ändern oder löschen. Nutze sie, wenn sie die Antwort besser machen, sonst antworte direkt. Andere Werkzeuge nicht verwenden." +
-      (history ? "\n\nBisheriges Gespräch:\n" + history : "") + "\n\n" + (userName() || "Der Nutzer") + " sagt jetzt: " + last);
-    let buf = "", out = "", err = "", done = false;
-    const timer = setTimeout(() => { p.kill(); finish(new Error("Claude antwortet nicht (Zeitlimit)")); }, 120000);
-    const finish = (e, text) => { if (done) return; done = true; clearTimeout(timer); e ? reject(e) : resolve(text); };
-    p.stdout.on("data", (chunk) => {
-      buf += chunk; const lines = buf.split("\n"); buf = lines.pop();
-      for (const line of lines) {
-        let j; try { j = JSON.parse(line); } catch { continue; }
-        const d = j.type === "stream_event" && j.event?.type === "content_block_delta" ? j.event.delta : null;
-        if (j.type === "stream_event" && j.event?.type === "message_start") out = ""; // neue Runde nach einem Werkzeugaufruf
-        if (d?.type === "text_delta") { out += d.text; onText(out); }
-        if (j.type === "assistant") for (const c of j.message?.content || []) if (c.type === "tool_use") { const n = String(c.name || "").replace(/^mcp__\w+__/, ""); aiLog("Claude " + (TOOL_DE[n] || "nutzt " + n) + (c.input?.query || c.input?.q ? ` („${String(c.input.query || c.input.q).slice(0, 50)}“)` : ""), "tool"); }
-        if (j.type === "result") { const u = j.usage || {}, tok = (u.input_tokens || 0) + (u.output_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0); if (tok) aiLog(`Claude: ${j.num_turns || 1} Runde(n), ${tok.toLocaleString("de-DE")} Tokens`, "use"); }
-        if (j.type === "assistant" && !out) { out = (j.message?.content || []).filter((c) => c.type === "text").map((c) => c.text).join(""); if (out) onText(out); }
-        else if (j.type === "result") {
-          if (j.is_error) return finish(new Error(j.result || j.subtype || "Fehler"));
-          finish(null, j.result || out);
-        }
-      }
-    });
-    p.stderr.on("data", (c) => { err += c; });
-    p.on("error", (e) => finish(e));
-    p.on("close", (code) => finish(code ? new Error((err || "Claude Code beendet mit Code " + code).trim().slice(0, 300)) : null, out));
-  });
-}
-// Fehler von Claude Code einordnen: Anmeldung fehlt, Limit erreicht oder offline. Dann vorübergehend lokal antworten.
-function blockClaudeCode(e) {
-  const m = String(e?.message || e);
-  if (/log ?in|logged|authenticat|api key|unauthor/i.test(m)) { ccWhy = "Claude Code ist nicht angemeldet: einmal \"claude\" in der Konsole starten und anmelden"; ccBlockedUntil = Date.now() + 5 * 60e3; }
-  else if (/limit|usage|quota|rate/i.test(m)) { ccWhy = "Abo-Limit erreicht, lokale KI springt ein"; ccBlockedUntil = Date.now() + 30 * 60e3; }
-  else { ccWhy = "Claude gerade nicht erreichbar, lokale KI springt ein"; ccBlockedUntil = Date.now() + 3 * 60e3; }
-  sendUI("notice", ccWhy);
-}
-
-// Team-Modus: kurze Alltagsfragen beantwortet die lokale KI sofort, anspruchsvolle Aufgaben übernimmt Claude
-const HARD = /(erklär|warum|wieso|weshalb|analys|vergleich|schreib|formulier|übersetz|code|programmier|skript|script|berechn|rechne|plan|strategie|zusammenfass|bewert|recherch|mail|brief|empfiehl|empfehl|optimier|verbesser|fehler|problem|lös|hashrate|rentab|frag claude|claude soll)/i;
-// Was nur Claude kann (Netz, Code, Selbstverbesserung). Dateien suchen/lesen, Programme öffnen, Systemwerte, Gedächtnis kann Strata selbst (strataAgent)
-const WEBCODE = /(recherch|google|internet|im netz|online such|aktuell|news|nachricht|code|programmier|skript|script|verbesser dich)/i;
-const LOCALTOOLS = /(such|finde|datei|ordner|öffne|oeffne|starte|schließ|lies|zeig|wo ist|wo liegt|systemstatus|temperatur|auslastung|gedächtnis|merk dir)/i;
-// Ansprache entscheidet zuerst: „Strata, …“ / „Lokal(e KI) …“ = nur Strata; „Claude, …“ / „frag Claude …“ = Claude (gilt als Erlaubnis)
-const toStrata = (t) => /^\s*(?:(?:hey|hallo|ok|okay|gut|so|und|also)[\s,]+)*(?:strata|lokal(?:e)?(?:\s+ki)?)\b/i.test(t);
-const toClaude = (t) => /^\s*(?:(?:hey|hallo|ok|okay|gut|so|und|also)[\s,]+)*claude\b|frag(?:e)?\s+(?:mal\s+)?claude|claude\s+soll|mit claude/i.test(t);
-// aiShare: „claude“ = wie bisher (alles Anspruchsvolle an Claude), „ausgewogen“ = Alltag und lokale Aufgaben an Strata,
-// „strata“ = alles an Strata, Claude nur, wenn Strata es braucht oder du es sagst. Spart Claude-Kontingent.
-const needsClaude = (text) => {
-  const share = config.aiShare || "ausgewogen", words = text.trim().split(/\s+/).length;
-  if (toStrata(text)) return false;
-  if (toClaude(text)) return true;
-  if (share === "strata") return false;
-  if (WEBCODE.test(text)) return true;
-  if (share === "ausgewogen") return !LOCALTOOLS.test(text) && (/(analys|strategie|rentab|bewert|plan|optimier|fehler|problem|lös)/i.test(text) || words > 40);
-  return LOCALTOOLS.test(text) || HARD.test(text) || words > 14;
-};
-async function localPick() {
-  if (strata.running()) { const m = strata.snapshot().model; return { kind: "strata", who: "local", label: "Strata · " + m, model: m }; } // eingeschaltet geht Strata vor
-  if (config.ollamaOff) return null;
-  const models = await ollamaModels(), want = localModel();
-  const model = models.find((m) => m === want || m === want + ":latest") || (config.ollamaModel ? null : models[0]);
-  return model ? { kind: "ollama", who: "local", label: "Lokale KI · " + model, model } : null;
-}
-let pendingClaude = null;
-const AI_PRESETS = {
-  openai: { name: "ChatGPT", base: "https://api.openai.com/v1", model: "gpt-4o-mini" },
-  gemini: { name: "Gemini", base: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.0-flash" },
-  mistral: { name: "Mistral", base: "https://api.mistral.ai/v1", model: "mistral-small-latest" },
-  groq: { name: "Groq", base: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile" },
-  openrouter: { name: "OpenRouter", base: "https://openrouter.ai/api/v1", model: "openai/gpt-4o-mini" },
-  custom: { name: "Eigener Server", base: "http://127.0.0.1:1234/v1", model: "" },
-};
-function aiPreset() { const p = AI_PRESETS[config.aiProv] || AI_PRESETS.openai; return { name: p.name, base: String(config.aiBase || p.base).replace(/\/+$/, ""), model: config.aiModel || p.model, local: /^https?:\/\/(127\.0\.0\.1|localhost)/i.test(config.aiBase || p.base) }; }
-async function pickBackend(text = "", skipAbo = false, forceClaude = false) {
-  const key = config.anthropicApiKey || process.env.ANTHROPIC_API_KEY || "";
-  const mode = config.backend;
-  if (mode === "openai") { const p = aiPreset(); return config.aiKey || p.local ? { kind: "openai", who: "claude", label: p.name + (p.model ? " · " + p.model : ""), p } : { kind: "demo", who: "demo", label: "Demo-Modus · " + p.name + ": API-Key fehlt" }; }
-  const abo = !skipAbo && (mode === "auto" || mode === "abo") && ccUsable() ? { kind: "abo", who: "claude", label: "Claude · dein Abo (" + (config.claudeCodeModel || "sonnet") + ")" } : null;
-  const local = mode === "auto" || mode === "ollama" || mode === "abo" ? await localPick() : null;
-  if (forceClaude && abo) return abo;
-  if (mode === "auto" && abo && local) {
-    if (!text) return { kind: "team", who: "team", label: "Team · Claude + " + local.model };
-    return needsClaude(text) ? abo : local;
-  }
-  // Strata ist aus (Leerlauf), die Frage ist aber Strata-Sache: Strata starten und kurz warten (ca. 20 s), statt Claude zu nehmen (strataWake)
-  if ((mode === "auto" || mode === "abo") && !local && text && config.strataWake !== false && (config.aiShare || "ausgewogen") !== "claude" && !needsClaude(text) && strata.findDir?.()) {
-    if (strata.snapshot().state !== "lädt") { config.strataOn = true; saveConfig(); strata.start().catch(logError); }
-    sendUI("notice", "Strata startet, einen Moment …"); strataUsed = Date.now();
-    for (let i = 0; i < 40 && !strata.running() && strata.snapshot().state === "lädt"; i++) await new Promise((r) => setTimeout(r, 1500));
-    const l2 = await localPick(); if (l2) return l2;
-  }
-  if (abo) return abo;
-  if (local) return local;
-  if ((mode === "auto" || mode === "claude") && key) return { kind: "claude", who: "claude", label: "Claude · " + config.claudeModel, key };
-  const why = localState.phase === "pull" ? "Lokale KI lädt noch" : localState.phase === "missing" ? "Lokale KI nicht eingerichtet" : "keine KI eingerichtet";
-  return { kind: "demo", who: "demo", label: "Demo-Modus · " + why };
-}
-// Wer ist gerade erreichbar? Für die kleine Anzeige an der Kugel
-async function aiStatus() {
-  const local = config.backend === "claude" || config.backend === "none" ? null : await localPick();
-  return { claude: config.backend === "openai" ? !!(config.aiKey || aiPreset().local) : (config.backend === "auto" || config.backend === "abo") && ccUsable(), claudeFound: !!findClaudeCode(), claudeWhy: ccWhy,
-    extName: config.backend === "openai" ? aiPreset().name : "", apiKey: config.backend === "claude" && !!(config.anthropicApiKey || process.env.ANTHROPIC_API_KEY), local: local ? local.model : null, localText: localState.text, mode: config.backend,
-    share: config.aiShare || "ausgewogen", strataWake: config.strataWake !== false && !!strata.findDir?.(), localKind: local?.kind || "" };
-}
-async function pushAiStatus() { try { sendUI("ai-status", await aiStatus()); } catch {} }
-
-// ---------- Stimme: Piper (lokal, natürliche deutsche Männerstimme "Thorsten") ----------
-const PIPER_DIR = path.join(app.getPath("userData"), "piper");
-const PIPER_ZIP_URL = "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip";
-const VOICE_BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/de/de_DE/";
-// Piper-Stimmen (alle lokal, CPU). id = Dateiname im Stimmen-Ordner; ältere Installationen haben thorsten-high schon.
-const VOICES = [
-  { id: "thorsten-high", label: "Thorsten (männlich, beste Qualität)", gender: "m", mb: 110, url: "thorsten/high/de_DE-thorsten-high.onnx" },
-  { id: "thorsten-medium", label: "Thorsten (männlich, schlank)", gender: "m", mb: 63, url: "thorsten/medium/de_DE-thorsten-medium.onnx" },
-  { id: "thorsten_emotional-medium", label: "Thorsten emotional (männlich, lebendiger)", gender: "m", mb: 77, url: "thorsten_emotional/medium/de_DE-thorsten_emotional-medium.onnx" },
-];
-const voiceDef = (id) => VOICES.find((v) => v.id === id) || VOICES[0];
-const voiceFileOf = (id) => path.join(PIPER_DIR, voiceDef(id).id + ".onnx");
-const voiceHas = (id) => fs.existsSync(voiceFileOf(id)) && fs.existsSync(voiceFileOf(id) + ".json");
-let piperReady = false;
-const piperExe = () => path.join(PIPER_DIR, "piper", process.platform === "win32" ? "piper.exe" : "piper");
-// Programm (einmal) und eine Stimme herunterladen; onPct meldet 0-100 für die Anzeige in Einstellungen/Assistent
-let runtimeP = null; // das Sprach-Programm wird nur einmal geladen, auch wenn mehrere Stimmen gleichzeitig kommen
-function ensureRuntime(onPct) {
-  if (fs.existsSync(piperExe())) return Promise.resolve();
-  return runtimeP ||= (async () => {
-    const zip = path.join(PIPER_DIR, "piper.zip");
-    await download(PIPER_ZIP_URL, zip, onPct);
-    new (require("adm-zip"))(zip).extractAllTo(PIPER_DIR, true);
-    fs.rmSync(zip, { force: true });
-  })().finally(() => { runtimeP = null; });
-}
-async function installVoice(id, onPct = () => {}) {
-  const v = voiceDef(id); fs.mkdirSync(PIPER_DIR, { recursive: true });
-  await ensureRuntime((p) => onPct(Math.round(p * 0.2)));
-  const f = voiceFileOf(v.id);
-  await download(VOICE_BASE + v.url + ".json", f + ".json", () => {});
-  await download(VOICE_BASE + v.url, f + ".part", (p) => onPct(20 + Math.round(p * 0.8)));
-  fs.renameSync(f + ".part", f);
-  onPct(100);
-}
-async function ensurePiper() {
-  const ok = () => fs.existsSync(piperExe()) && voiceHas(config.voiceId);
-  if (ok()) { piperReady = true; return sendUI("tts-ready", true); }
-  if (process.platform !== "win32" || config.voiceEngine === "windows" || config.voiceEngine === "server") return;
-  try { await installVoice(config.voiceId); piperReady = ok(); sendUI("tts-ready", piperReady); }
-  catch (e) { console.warn("Piper nicht verfügbar:", e.message || e); }
-}
-// Text → WAV. Text geht als JSON mit \u-Escapes rein, damit Umlaute unter Windows sicher ankommen.
-function synthesize(text, id) {
-  const vf = voiceFileOf(id || config.voiceId);
-  if (!fs.existsSync(piperExe()) || !fs.existsSync(vf)) return Promise.resolve(null);
-  const out = path.join(os.tmpdir(), `argus-tts-${process.pid}-${Date.now()}.wav`);
-  const line = JSON.stringify({ text, output_file: out }).replace(/[\u007f-\uffff]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
-  return new Promise((resolve, reject) => {
-    const p = spawn(piperExe(), ["--model", vf, "--json-input", "--output_file", out, "--length_scale", "1.06", "--sentence_silence", "0.22"],
-      { cwd: path.dirname(piperExe()), windowsHide: true });
-    let err = ""; p.stderr?.on("data", (d) => { if (err.length < 400) err += d; });
-    p.on("error", reject);
-    p.on("exit", (c) => {
-      if (c !== 0 || !fs.existsSync(out)) return reject(new Error("Piper beendet mit " + c + (err ? ": " + err.trim().slice(-200) : "")));
-      const buf = fs.readFileSync(out); fs.rm(out, () => {}); resolve(buf);
-    });
-    p.stdin.end(line + "\n");
-  });
-}
-
-// ---------- Lokale KI über Ollama: installieren, Modell laden, warm halten ----------
 const GB = 1024 ** 3;
-const OLLAMA_SETUP_URL = "https://ollama.com/download/OllamaSetup.exe";
-let localState = { phase: "check", text: "Prüfe lokale KI…", pct: null }, localBusy = false;
-// 7B-Modell bei genug Arbeitsspeicher, sonst das kleinere 3B-Modell. Beide sprechen gut Deutsch.
-// Grafikkarte für die lokale KI: voll (schnell), sparsam (halbes Modell auf der GPU, Speicher wird schnell wieder frei) oder aus (nur CPU)
-function gpuOpts(options = {}) {
-  if (config.gpuUse === "sparsam") return { keep_alive: "5m", options: { ...options, num_gpu: 14 } };
-  if (config.gpuUse === "aus") return { keep_alive: "10m", options: { ...options, num_gpu: 0 } };
-  return { keep_alive: "30m", options };
-}
-function localModel() { return config.ollamaModel || (os.totalmem() >= 15 * GB ? "qwen2.5:7b" : "qwen2.5:3b"); }
-function setLocal(phase, text, pct = null) {
-  localState = { phase, text, pct };
-  sendUI("local-ai", localState);
-  if (phase === "ready" || phase === "missing" || phase === "error") pushAiStatus();
-  tray?.setContextMenu(trayMenu());
-}
-async function ollamaUp() {
-  try { return (await fetch(config.ollamaUrl + "/api/version", { signal: AbortSignal.timeout(1500) })).ok; } catch { return false; }
-}
-// Läuft bei jedem Start und alle 20 s, solange die KI nicht bereit ist. Alles automatisch:
-// Ollama finden und starten, sonst installieren, auf neue Version prüfen, Modell laden und aktuell halten.
-let installTried = false, updateChecked = false, modelRefreshed = false;
-async function ensureLocalAI(manual = false) {
-  // Ollama abgeschaltet (z. B. Strata ersetzt es): nichts starten, nichts installieren
-  if (config.ollamaOff) return setLocal("off", strata.running() ? "Lokale KI: Strata" : "Ollama ist aus. Lokale Fragen beantwortet Strata, wenn es läuft, sonst Claude.");
-  if (!manual && !config.setupDone) return; // neue Nutzer wählen in der Einrichtung, ob die lokale KI (Download mehrerer GB) kommt
-  if (localBusy || !(config.backend === "auto" || config.backend === "ollama")) return;
-  if (manual) installTried = false;
-  localBusy = true;
-  try {
-    // Einmalig: ein von älteren Argus-Versionen gestartetes Ollama ließ Konsolenfenster aufblitzen. Neu starten, diesmal versteckt.
-    if (process.platform === "win32" && config.ollamaHiddenFix !== 1 && (await ollamaUp())) {
-      config.ollamaHiddenFix = 1; saveConfig();
-      await new Promise((r) => execFile("taskkill", ["/F", "/T", "/IM", "ollama.exe"], { windowsHide: true }, () => r()));
-      await new Promise((r) => setTimeout(r, 1500));
-    }
-    if (!(await ollamaUp()) && startOllama()) {
-      setLocal("start", "Starte lokale KI…");
-      await waitForOllama(20);
-    }
-    if (!(await ollamaUp())) {
-      if (installTried || process.platform !== "win32") return setLocal("missing", "Lokale KI nicht gefunden.");
-      installTried = true;
-      await runOllamaInstaller("Installiere lokale KI (Ollama)");
-      if (!(await waitForOllama(60))) throw new Error("Ollama startet nach der Installation nicht");
-    }
-    if (!updateChecked) { updateChecked = true; await updateOllamaIfOld(); }
-    const want = localModel();
-    if (!(await ollamaModels()).some((m) => m === want || m === want + ":latest")) { await pullModel(want); modelRefreshed = true; }
-    setLocal("warm", "Lokale KI startet…");
-    // Modell in den Speicher laden und 30 Minuten dort halten, damit die erste Antwort schnell kommt
-    await fetch(config.ollamaUrl + "/api/generate", { method: "POST", body: JSON.stringify({ model: want, prompt: "", ...gpuOpts() }) });
-    setLocal("ready", "Lokale KI bereit · " + want);
-    if (!modelRefreshed) { modelRefreshed = true; refreshModel(want); }
-  } catch (e) {
-    setLocal("error", "Lokale KI: " + (e.message || e));
-  } finally { localBusy = false; }
-}
-
-// Ollama abgeschaltet: laufende Ollama-Prozesse beenden, damit sie keinen Speicher belegen (Programm bleibt, wie es ist)
-function stopOllama() {
-  if (process.platform !== "win32") return;
-  for (const im of ["ollama app.exe", "ollama.exe", "ollama_llama_server.exe"]) execFile("taskkill", ["/F", "/T", "/IM", im], { windowsHide: true }, () => {});
-}
-// Ollama auf dem PC suchen: Standard-Installationsorte, dann PATH
-function findOllama() {
-  const win32 = process.platform === "win32";
-  const roots = [
-    path.join(process.env.LOCALAPPDATA || "", "Programs", "Ollama"),
-    path.join(process.env.ProgramFiles || "C:\\Program Files", "Ollama"),
-    path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "Ollama"),
-  ];
-  for (const r of roots) {
-    const gui = path.join(r, "ollama app.exe"), cli = path.join(r, "ollama.exe");
-    if (fs.existsSync(gui) || fs.existsSync(cli)) return { gui: fs.existsSync(gui) ? gui : null, cli: fs.existsSync(cli) ? cli : null };
-  }
-  for (const dir of (process.env.PATH || "").split(path.delimiter)) {
-    const cli = dir && path.join(dir, win32 ? "ollama.exe" : "ollama");
-    if (cli && fs.existsSync(cli)) return { gui: null, cli };
-  }
-  return null;
-}
-// Unsichtbar starten
-function startOllama() {
-  const o = findOllama();
-  if (!o) return false;
-  // Nicht "detached": sonst hat Ollama keine (unsichtbare) Konsole, und jeder KI-Prozess, den es startet,
-  // öffnet ein eigenes Konsolenfenster. So erben sie die versteckte Konsole. Ollama läuft trotzdem weiter, wenn Argus endet.
-  const opts = { stdio: "ignore", windowsHide: true };
-  // Den Server direkt starten: die Ollama-App öffnet in neuen Versionen ein Fenster
-  if (o.cli) spawn(o.cli, ["serve"], opts).unref(); else spawn(o.gui, [], opts).unref();
-  return true;
-}
-async function waitForOllama(seconds) {
-  for (let i = 0; i < seconds; i++) { if (await ollamaUp()) return true; await new Promise((r) => setTimeout(r, 1000)); }
-  return ollamaUp();
-}
-async function runOllamaInstaller(what) {
-  const exe = path.join(app.getPath("temp"), "OllamaSetup.exe");
-  await download(OLLAMA_SETUP_URL, exe, (pct) => setLocal("install", `${what}: Download ${pct} %`, pct));
-  setLocal("install", `${what}…`);
-  await new Promise((res, rej) => {
-    const p = spawn(exe, ["/SILENT", "/NORESTART", "/SUPPRESSMSGBOXES", "/CLOSEAPPLICATIONS"], { windowsHide: true });
-    p.on("error", rej);
-    p.on("exit", (c) => (c === 0 ? res() : rej(new Error("Installer beendet mit Code " + c))));
-  });
-  fs.rm(exe, { force: true }, () => {});
-  if (!(await ollamaUp())) startOllama();
-}
-// Installierte Ollama-Version mit der neuesten auf GitHub vergleichen und bei Bedarf still aktualisieren
-const versionNewer = (a, b) => {
-  const pa = a.split(/[.-]/).map(Number), pb = b.split(/[.-]/).map(Number);
-  for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0); }
-  return false;
-};
-async function updateOllamaIfOld() {
-  if (process.platform !== "win32") return;
-  try {
-    const cur = (await (await fetch(config.ollamaUrl + "/api/version", { signal: AbortSignal.timeout(2000) })).json()).version;
-    const rel = await (await fetch("https://api.github.com/repos/ollama/ollama/releases/latest", { headers: { "User-Agent": "Argus" }, signal: AbortSignal.timeout(6000) })).json();
-    const latest = (rel.tag_name || "").replace(/^v/, "");
-    config.ollamaVersion = cur; config.ollamaLatest = latest; saveConfig();
-    if (!cur || !latest || !versionNewer(latest, cur)) return;
-    await runOllamaInstaller(`Aktualisiere Ollama ${cur} → ${latest}`);
-    await waitForOllama(60);
-  } catch (e) {
-    console.warn("Ollama-Update übersprungen:", e.message || e); // offline o. ä.: mit der vorhandenen Version weitermachen
-  }
-}
-// Modell im Hintergrund auf den neuesten Stand bringen (lädt nur geänderte Teile, KI bleibt nutzbar)
-async function refreshModel(name) {
-  try {
-    const res = await fetch(config.ollamaUrl + "/api/pull", { method: "POST", body: JSON.stringify({ model: name, stream: true }) });
-    const dec = new TextDecoder(); let buf = "", updating = false, last = 0;
-    for await (const chunk of res.body) {
-      buf += dec.decode(chunk, { stream: true });
-      const lines = buf.split("\n"); buf = lines.pop();
-      for (const line of lines) {
-        if (!line.trim()) continue;
-        const j = JSON.parse(line);
-        if (j.total > 50e6 && j.completed < j.total && Date.now() - last > 1000) {
-          updating = true; last = Date.now();
-          setLocal("update", `Aktualisiere lokale KI: ${Math.floor((j.completed / j.total) * 100)} %`, null);
-        }
-      }
-    }
-    if (updating) setLocal("ready", "Lokale KI aktualisiert · " + name);
-  } catch { /* Update ist optional */ }
-}
-async function pullModel(name) {
-  setLocal("pull", `Lade lokale KI ${name}… (einmalig, mehrere GB)`, 0);
-  const res = await fetch(config.ollamaUrl + "/api/pull", { method: "POST", body: JSON.stringify({ model: name, stream: true }) });
-  if (!res.ok) throw new Error("Download fehlgeschlagen (" + res.status + ")");
-  const dec = new TextDecoder(); let buf = "", last = 0;
-  for await (const chunk of res.body) {
-    buf += dec.decode(chunk, { stream: true });
-    const lines = buf.split("\n"); buf = lines.pop();
-    for (const line of lines) {
-      if (!line.trim()) continue;
-      const j = JSON.parse(line);
-      if (j.error) throw new Error(j.error);
-      if (j.total && j.completed && Date.now() - last > 700) {
-        last = Date.now();
-        const pct = Math.floor((j.completed / j.total) * 100);
-        setLocal("pull", `Lade lokale KI ${name}: ${pct} % von ${(j.total / GB).toFixed(1)} GB`, pct);
-      }
-    }
-  }
-}
-async function download(url, file, onPct) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("Download fehlgeschlagen (" + res.status + ")");
-  const total = Number(res.headers.get("content-length")) || 0, out = fs.createWriteStream(file);
-  let got = 0, last = -1;
-  for await (const chunk of res.body) {
-    got += chunk.length;
-    if (!out.write(chunk)) await new Promise((r) => out.once("drain", r));
-    const pct = total ? Math.floor((got / total) * 100) : 0;
-    if (pct !== last) { last = pct; onPct(pct); }
-  }
-  await new Promise((r, j) => out.end((e) => (e ? j(e) : r())));
-}
-async function askClaude(b, messages, onText) {
-  const client = new Anthropic({ apiKey: b.key });
-  const stream = client.beta.messages.stream({
-    model: config.claudeModel,
-    max_tokens: 16000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: { effort: config.effort },
-    system: systemPrompt("Claude", messages[messages.length - 1]?.content),
-    messages,
-  });
-  stream.on("text", (_delta, snapshot) => onText(snapshot));
-  const final = await stream.finalMessage();
-  if (final.stop_reason === "refusal") throw { code: "refusal", message: "Claude hat die Anfrage abgelehnt." };
-  return final.content.filter((c) => c.type === "text").map((c) => c.text).join("");
-}
-
-// Weitere KIs über die OpenAI-kompatible Schnittstelle (Chat-Completions mit Streaming)
-async function askOpenAI(b, messages, onText) {
-  const p = b.p, last = messages[messages.length - 1]?.content;
-  const res = await fetch(p.base + "/chat/completions", {
-    method: "POST", headers: { "Content-Type": "application/json", ...(config.aiKey ? { Authorization: "Bearer " + config.aiKey } : {}) },
-    body: JSON.stringify({ model: p.model, stream: true, messages: [{ role: "system", content: systemPrompt(p.name, last, "ext:" + p.name) }, ...messages] }),
-  });
-  if (!res.ok) { let d = ""; try { d = (await res.text()).slice(0, 200); } catch {} throw { code: "ext", message: `${p.name} antwortet mit ${res.status}${res.status === 401 ? " (API-Key falsch?)" : res.status === 404 ? " (Modellname oder Adresse falsch?)" : ""} ${d}`.trim() }; }
-  const dec = new TextDecoder(); let buf = "", out = "";
-  for await (const chunk of res.body) {
-    buf += dec.decode(chunk, { stream: true });
-    const lines = buf.split("\n"); buf = lines.pop();
-    for (const line of lines) {
-      const m = /^data:\s*(.*)$/.exec(line.trim()); if (!m || m[1] === "[DONE]") continue;
-      try { const t = JSON.parse(m[1]).choices?.[0]?.delta?.content; if (t) { out += t; onText(out); } } catch {}
-    }
-  }
-  return out;
-}
-
-async function askOllama(b, messages, onText) {
-  const res = await fetch(config.ollamaUrl + "/api/chat", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: b.model, stream: true, ...gpuOpts({ num_ctx: 4096, temperature: 0.6 }),
-      messages: [{ role: "system", content: systemPrompt("Argus", messages[messages.length - 1]?.content, "ollama") }, ...messages],
-    }),
-  });
-  if (!res.ok) throw { code: "ollama", message: "Ollama antwortet mit " + res.status };
-  const dec = new TextDecoder(); let buf = "", out = "";
-  for await (const chunk of res.body) {
-    buf += dec.decode(chunk, { stream: true });
-    const lines = buf.split("\n"); buf = lines.pop();
-    for (const line of lines) {
-      if (!line.trim()) continue;
-      const j = JSON.parse(line);
-      if (j.message?.content) { out += j.message.content; onText(out); }
-    }
-  }
-  return out;
-}
-
-async function askDemo(messages, onText) {
-  await new Promise((r) => setTimeout(r, 1800));
-  const q = messages[messages.length - 1].content;
-  const text = config.backend === "none"
-    ? "Argus läuft gerade ohne KI. Befehle wie Programme öffnen, Dateien suchen oder Timer klappen trotzdem. Eine KI richtest du jederzeit unter Einstellungen, KI ein (Einrichtung erneut starten)."
-    : ["pull", "install", "warm", "start"].includes(localState.phase)
-    ? "Die lokale KI wird gerade eingerichtet. " + localState.text + ". Frag mich gleich nochmal."
-    : "Ich laufe im Demo-Modus, weil die lokale KI noch nicht läuft. " + localState.text + " Deine Frage war: " + q;
-  let out = "";
-  for (const w of text.split(" ")) { out += (out ? " " : "") + w; onText(out); await new Promise((r) => setTimeout(r, 40)); }
-  return out;
-}
-
-function errorText(e) {
-  if (e instanceof Anthropic.AuthenticationError) return { code: "auth", message: "Der API-Key wird abgelehnt. Prüf ihn in den Einstellungen." };
-  if (e instanceof Anthropic.RateLimitError) return { code: "rate_limited", message: "Zu viele Anfragen. Warte kurz." };
-  if (e instanceof Anthropic.APIConnectionError) return { code: "offline", message: "Keine Verbindung zu Claude. Bist du online?" };
-  if (e instanceof Anthropic.APIError) return { code: "api", message: "Claude-Fehler " + (e.status || "") + ": " + e.message };
-  return { code: e?.code || "unknown", message: e?.message || String(e) };
-}
-
-ipcMain.handle("backend-info", async () => { const b = await pickBackend(); return { kind: b.kind, label: b.label }; });
 // ---------- Eigene Temperaturmessung: LibreHardwareMonitorLib + PawnIO-Treiber (vom Nutzer freigegeben) ----------
 // Einmalig mit Admin-Abfrage: Treiber installieren und Messdienst als geplante Aufgabe eintragen. Danach startet Argus ihn ohne Nachfrage.
 const SENSOR_SRC = path.join(__dirname, "sensors");
@@ -956,110 +368,10 @@ ipcMain.handle("sensor-status", () => sensorState);
 ipcMain.on("sensor-setup", () => { config.sensors = true; saveConfig(); setupSensors(); });
 
 ipcMain.handle("game-info", (_e, name, appid) => require("./games").info(String(name || "").slice(0, 120), Number.isFinite(appid) ? appid : null).catch(() => ({ name, error: "Keine Daten" })));
-ipcMain.handle("get-config", () => ({ pageLooks: config.pageLooks && typeof config.pageLooks === "object" ? config.pageLooks : {}, nodeStyle: ["punkt", "ring", "leucht", "stern"].includes(config.nodeStyle) ? config.nodeStyle : "punkt", aura: ["aus", "weich", "stark"].includes(config.aura) ? config.aura : "aus", breath: !!config.breath, pulseStyle: ["punkte", "funken", "komet", "blitz", "welle", "licht"].includes(config.pulseStyle) ? config.pulseStyle : "punkte", iobOn: !!config.iobOn, iobUrl: config.iobUrl || "", iobUser: config.iobUser || "", hasIobPass: !!config.iobPass, iobPick: Array.isArray(config.iobPick) ? config.iobPick : [], iobWrite: !!config.iobWrite, iobAll: config.iobAll !== false, shapeRand: +config.shapeRand || 0, fmDashOn: !!config.fmDashOn, aiProv: config.aiProv, aiBase: config.aiBase, aiModel: config.aiModel, hasAiKey: !!config.aiKey, ballOn: config.ballOn, menuAlpha: config.menuAlpha, taskbarOn: config.taskbarShow !== "nie", taskbarShow: config.taskbarShow, hiddenFans: config.hiddenFans, afterHide: config.afterHide, taskbarFront: config.taskbarFront, twAlpha: config.twAlpha, twFeather: config.twFeather, twRound: config.twRound, twVideoOnly: config.twVideoOnly, twOnTop: config.twOnTop, twMode: config.twMode, twEmbedSize: config.twEmbedSize, gaugeTiltX: config.gaugeTiltX, gaugeTiltY: config.gaugeTiltY, btnTiltX: config.btnTiltX, btnTiltY: config.btnTiltY, btnTiltFollow: config.btnTiltFollow, btnTiltK: config.btnTiltK, btnShape: config.btnShape, btnLook: config.btnLook, palette: config.palette, loadShimmer: config.loadShimmer, ytAlpha: config.ytAlpha, ytFeather: config.ytFeather, ytRound: config.ytRound, flashK: config.flashK, flashT: config.flashT, statusOn: config.statusOn, miniMore: config.miniMore, look3dK: config.look3dK, uiFont: config.uiFont, uiScale: config.uiScale, structK: config.structK, edgeK: config.edgeK, nodeK: config.nodeK, steamOnX: config.steamOn, gamingOn: config.gamingOn, holeX: config.holeX, holeY: config.holeY, holeEdit: config.holeEdit, holeOn: config.holeOn, holeCorner: config.holeCorner, holeW: config.holeW, holeH: config.holeH, holeRound: config.holeRound, holeRadii: config.holeRadii, friendsStill: config.friendsStill, ytFilterState, ytBackgroundAlpha: config.ytBackgroundAlpha ?? 100, ytFrame: config.ytFrame !== false, ytShadow: !!config.ytShadow, ytFilterOn: config.ytFilterOn !== false, uiSkin: "classic", reduceAnimations: !!config.reduceAnimations, backgroundPresentation: config.backgroundPresentation === "eco" ? "eco" : "fluid", notesScopeVersion: config.notesScopeVersion, pageIds: config.pageIds, notesByPage: config.notesByPage, notesPages: config.notesPages, notesCur: config.notesCur, miningOn: config.miningOn, dcJoinBot: config.dcJoinBot, quickOn: config.quickOn, quickSize: config.quickSize, quickLabels: config.quickLabels, mirrorOn: config.mirrorOn, mirrorMatch: config.mirrorMatch, mirrorFps: config.mirrorFps, mirrorQ: config.mirrorQ, procKill: config.procKill, ballLabels: config.ballLabels, bgShoot: config.bgShoot, micId: config.micId, spkId: config.spkId, friendsSplit: config.friendsSplit, friendsHold: config.friendsHold, updateChannel: config.updateChannel, crashReport: config.crashReport, barMode: config.barMode, fpsIdle: config.fpsIdle, fpsMax: config.fpsMax, reportOn: config.reportOn, reportHour: config.reportHour, reportKeep: config.reportKeep, reportNotify: config.reportNotify, claudeAsk: config.claudeAsk, oceanNotify: config.oceanNotify, payoutNotify: config.payoutNotify, notifyPanel: config.notifyPanel, notifyWin: config.notifyWin, notifySound: config.notifySound, aiShare: config.aiShare, strataWake: config.strataWake, strata: strata.snapshot(), strataDir: config.strataDir, strataArgs: config.strataArgs, userName: config.userName, userInfo: config.userInfo, setupDone: config.setupDone, weatherOn: config.weatherOn, weather: wx, mineOn: config.mineOn, mineAddr: config.mineAddr, strataIdleMin: config.strataIdleMin, foremanOn: config.foremanOn, fmEvOn: config.fmEvOn, fmView: config.fmView, look3d: config.look3d, foremanPx: config.foremanPx, foremanAccts: fmAccts().map((a) => ({ name: a.name, client: a.client, hasKey: !!a.key })), farm: farmSt, expandedNow: expanded, ollamaOff: config.ollamaOff, pages: config.pages, page: config.page, liteMode: config.liteMode, ecoLook: config.ecoLook, pagesOn: config.pagesOn, mineOrb: config.mineOrb, pageFriends: config.pageFriends, mineView: config.mineView, mOverInit: config.mOverInit, mFxInit: config.mFxInit, mineFx: config.mineFx, oceanInTotal: config.oceanInTotal, profLast: config.profLast, layoutProfiles: config.layoutProfiles, wxPlaces: config.wxPlaces, hiddenBlocks: config.hiddenBlocks, mining: mine, clocksOn: config.clocksOn, clocks: config.clocks, gameMode: config.gameMode, snapGuides: config.snapGuides, blockFont: config.blockFont, chatH: config.chatH, dockFx: config.dockFx, setZoom: config.setZoom, extraVoice: config.extraVoice, friendsFold: config.friendsFold, ytAdblock: config.ytAdblock, ytNoAds: config.ytNoAds, ytVideoOnly: config.ytVideoOnly, notesOn: config.notesOn, notesText: config.notesText, venomRoam: config.venomRoam, gfxSafe: config.gfxSafe, ytHwDecode: config.ytHwDecode !== false, mediaBrowser: config.mediaBrowser, cpuHotC: config.cpuHotC, warnDiskGB: config.warnDiskGB, warnRamPct: config.warnRamPct, warnCpuPct: config.warnCpuPct, warnInet: config.warnInet, gpuHotC: config.gpuHotC, fmNotify: config.fmNotify, fmMinerUrl: config.fmMinerUrl, aiLogOn: config.aiLogOn, spin: config.spin, density: config.density, skin: config.skin, sensors: config.sensors, shape: config.shape, shape2d: config.shape2d, shapeRim: config.shapeRim, glow: config.glow, scales: config.scales, updateUrl: config.updateUrl, version: app.getVersion(), overlayMode: config.overlayMode, ytMode: config.ytMode, ytEmbedSize: config.ytEmbedSize, sway: config.sway, discordVoiceOnly: config.discordVoiceOnly, discordAlsoOnline: config.discordAlsoOnline, dcOnlyMarked: config.dcOnlyMarked, dcMarked: config.dcMarked, looks: config.looks, winStyle: config.winStyle, discordName: config.discordName, voiceOverlay: config.voiceOverlay, overlayCorner: config.overlayCorner, winColor: config.winColor, friendsBox: config.friendsBox, ytOnTop: config.ytOnTop, fileIndex: fileIndexInfo(), viz: config.viz, pins: config.pins, micFloat: config.micFloat, onTop: config.onTop, wakeFront: config.wakeFront, autoOpen: config.autoOpen, steamOn: config.steamOn, hasSteamKey: !!config.steamKey, hasDcBot: !!config.dcBotToken, steamDl: config.steamDl, mediaOn: config.mediaOn, dcIcons: config.dcIcons, sysBox: config.sysBox, pillOff: config.pillOff, ballOff: config.ballOff, panelLayout: config.panelLayout, dcBot: dcbot.snapshot(), steamId: config.steamId, discordOn: config.discordOn, discordServers: config.discordServers, newsOn: config.newsOn, newsCats: config.newsCats, newsOnTop: config.newsOnTop, btcCur: config.btcCur, coins: config.coins, bgFx: config.bgFx, market, memoryOn: config.memoryOn, claudeDesktopLink: config.claudeDesktopLink, memoryDir: memory.DIR(), hiddenApps: config.hiddenApps, opacity: config.opacity, gpuUse: config.gpuUse, widgets: config.widgets, claudeCodeModel: config.claudeCodeModel, claudeCode: !!findClaudeCode(), themeHue: config.themeHue, themeRegions: config.themeRegions, voiceEngine: config.voiceEngine, voiceFallback: config.voiceFallback, donateUrl: config.donateUrl, lang: config.lang, portalOn: config.portalOn, portalUrl: config.portalUrl, briefOn: config.briefOn, briefTime: config.briefTime, briefLen: config.briefLen, briefParts: config.briefParts, customPages: config.customPages, autoFit: config.autoFit, tradeOn: config.tradeOn, tradeCur: config.tradeCur, tradeEvery: config.tradeEvery, tradeStock: config.tradeStock, tradeFng: config.tradeFng, tradeDom: config.tradeDom, tradeHalv: config.tradeHalv, tradeWatch: config.tradeWatch, tradePort: config.tradePort, hasFinnhubKey: !!config.finnhubKey, design: config.design, designSet: config.designSet, designBlk: config.designBlk, designType: config.designType, designBtn: config.designBtn,
-  autostart: config.autostart, backend: config.backend, ollamaModel: config.ollamaModel || localModel(), hasApiKey: !!config.anthropicApiKey,
-  ballScale: config.ballScale, labelScale: config.labelScale, tempScale: config.tempScale, appScale: config.appScale, wakeWords: config.wakeWords, voiceOutput: config.voiceOutput, voiceId: config.voiceId, voiceRobot: config.voiceRobot, micOnStart: config.micOnStart, systemAlertsVoice: config.systemAlertsVoice, voice: voiceState, system: watch?.data.ts ? withIcons(watch.data) : null }));
-// Kurz-Lagebild für die KI, nur echte abgerufene Werte
-function marketSummary() {
-  const q = market.btc, lines = [], n = mine.net;
-  for (const a of farmSt?.accounts || []) { const fm = a.miners; if (a.hidden || !fm?.length) continue; if (a.pxOff) { lines.push(`Farm laut Foreman (${a.name}): Pickaxe offline, ${fm.length} Miner ohne Verbindung`); continue; } const on = fm.filter((m) => m.on === true), ts = fm.map((m) => m.temp).filter((v) => v != null), hot = [...fm].filter((m) => m.temp != null).sort((x, y) => y.temp - x.temp)[0];
-    lines.push(`Farm laut Foreman (${a.name}): ${on.length} von ${fm.length} Minern online` + (ts.length ? `, Temperatur Ø ${Math.round(ts.reduce((x, y) => x + y, 0) / ts.length)} °C, heißester ${hot.name} ${Math.round(hot.temp)} °C` : "") + (fm.some((m) => m.on === false) ? `, offline: ${fm.filter((m) => m.on === false).slice(0, 10).map((m) => m.name).join(", ")}` : "")); }
-  for (const p of mine.pools) if (p?.hr) lines.push(`Eigenes Mining (OCEAN${mine.pools.length > 1 ? ", Adresse " + p.label : ""}): ${fmtHash(p.hr.m10)} (10 min), ${fmtHash(p.hr.h3)} (3 h), ${fmtHash(p.hr.h24)} (24 h)` + (p.workers ? `, Worker ${p.workers.filter((w) => w.on === true).length} von ${p.workers.length} online` : "") + (p.unpaid != null ? `, unbezahlt ${Math.round(p.unpaid * 1e8)} sats` : ""));
-  if (n?.adj) lines.push(`Difficulty-Anpassung in ${n.adj.remainingBlocks} Blöcken: ${n.adj.change?.toFixed(2)} %` + (n.hashprice?.usd ? `, Hashprice ${n.hashprice.usd.toFixed(1)} USD/PH/Tag` : "") + (n.fees ? `, Gebühren ${n.fees.fast} sat/vB schnell` : ""));
-  if (q?.usd) lines.push(`Bitcoin: ${Math.round(q.usd.price)} USD` + (q.eur ? ` / ${Math.round(q.eur.price)} EUR` : "") + (typeof q.usd.change === "number" ? `, ${q.usd.change.toFixed(1)} % in 24 h` : "") + ` (Quelle ${q.source}, ${new Date(q.ts).toLocaleTimeString("de-DE")})`);
-  for (const a of market.alerts || []) lines.push(a.title + " (" + a.source + ")");
-  for (const n of [...(market.krypto || []).slice(0, 5), ...(market.tech || []).slice(0, 5)]) lines.push(`${n.cat === "tech" ? "Tech" : "Krypto"}-News: ${n.title} (${n.source})`);
-  return lines.length ? "\n\nAktuelles Lagebild aus Argus (echt abgerufen):\n- " + lines.join("\n- ") : "";
-}
-function socialSummary() {
-  const l = [];
-  if (market.steam?.online) l.push("Steam-Freunde online: " + (market.steam.online.map((f) => f.name + (f.game ? " spielt " + f.game : " (" + f.state + ")")).join(", ") || "keiner"));
-  for (const sv of market.discord?.servers || []) if (!sv.error) l.push(`Discord-Server ${sv.server}, ${sv.count} online: ` + sv.online.slice(0, 30).map((m) => m.name + (m.voice ? " im Sprachkanal " + m.voice : m.game ? " spielt " + m.game : "")).join(", "));
-  return l.length ? "\n\nWer gerade online ist (echt abgerufen):\n- " + l.join("\n- ") : "";
-}
-// Jedes Gespräch ins Gedächtnis (Ordner Argus-Gedaechtnis im Benutzerordner)
-function remember(user, answer, who) { if (config.memoryOn !== false) try { memory.logTurn(user, answer, who); } catch (e) { logError(e); } }
+ipcMain.handle("get-config", () => ({ pageLooks: config.pageLooks && typeof config.pageLooks === "object" ? config.pageLooks : {}, nodeStyle: ["punkt", "ring", "leucht", "stern"].includes(config.nodeStyle) ? config.nodeStyle : "punkt", aura: ["aus", "weich", "stark"].includes(config.aura) ? config.aura : "aus", breath: !!config.breath, pulseStyle: ["punkte", "funken", "komet", "blitz", "welle", "licht"].includes(config.pulseStyle) ? config.pulseStyle : "punkte", iobOn: !!config.iobOn, iobUrl: config.iobUrl || "", iobUser: config.iobUser || "", hasIobPass: !!config.iobPass, iobPick: Array.isArray(config.iobPick) ? config.iobPick : [], iobWrite: !!config.iobWrite, iobAll: config.iobAll !== false, shapeRand: +config.shapeRand || 0, fmDashOn: !!config.fmDashOn, aiProv: config.aiProv, aiBase: config.aiBase, aiModel: config.aiModel, hasAiKey: !!config.aiKey, ballOn: config.ballOn, menuAlpha: config.menuAlpha, taskbarOn: config.taskbarShow !== "nie", taskbarShow: config.taskbarShow, hiddenFans: config.hiddenFans, afterHide: config.afterHide, taskbarFront: config.taskbarFront, twAlpha: config.twAlpha, twFeather: config.twFeather, twRound: config.twRound, twVideoOnly: config.twVideoOnly, twOnTop: config.twOnTop, twMode: config.twMode, twEmbedSize: config.twEmbedSize, gaugeTiltX: config.gaugeTiltX, gaugeTiltY: config.gaugeTiltY, btnTiltX: config.btnTiltX, btnTiltY: config.btnTiltY, btnTiltFollow: config.btnTiltFollow, btnTiltK: config.btnTiltK, btnShape: config.btnShape, btnLook: config.btnLook, palette: config.palette, loadShimmer: config.loadShimmer, ytAlpha: config.ytAlpha, ytFeather: config.ytFeather, ytRound: config.ytRound, flashK: config.flashK, flashT: config.flashT, statusOn: config.statusOn, miniMore: config.miniMore, look3dK: config.look3dK, uiFont: config.uiFont, uiScale: config.uiScale, structK: config.structK, edgeK: config.edgeK, nodeK: config.nodeK, steamOnX: config.steamOn, gamingOn: config.gamingOn, holeX: config.holeX, holeY: config.holeY, holeEdit: config.holeEdit, holeOn: config.holeOn, holeCorner: config.holeCorner, holeW: config.holeW, holeH: config.holeH, holeRound: config.holeRound, holeRadii: config.holeRadii, friendsStill: config.friendsStill, ytFilterState, ytBackgroundAlpha: config.ytBackgroundAlpha ?? 100, ytFrame: config.ytFrame !== false, ytShadow: !!config.ytShadow, ytFilterOn: config.ytFilterOn !== false, uiSkin: "classic", reduceAnimations: !!config.reduceAnimations, backgroundPresentation: config.backgroundPresentation === "eco" ? "eco" : "fluid", notesScopeVersion: config.notesScopeVersion, pageIds: config.pageIds, notesByPage: config.notesByPage, notesPages: config.notesPages, notesCur: config.notesCur, miningOn: config.miningOn, dcJoinBot: config.dcJoinBot, quickOn: config.quickOn, quickSize: config.quickSize, quickLabels: config.quickLabels, mirrorOn: config.mirrorOn, mirrorMatch: config.mirrorMatch, mirrorFps: config.mirrorFps, mirrorQ: config.mirrorQ, procKill: config.procKill, ballLabels: config.ballLabels, bgShoot: config.bgShoot, micId: config.micId, spkId: config.spkId, friendsSplit: config.friendsSplit, friendsHold: config.friendsHold, updateChannel: config.updateChannel, crashReport: config.crashReport, barMode: config.barMode, fpsIdle: config.fpsIdle, fpsMax: config.fpsMax, reportOn: config.reportOn, reportHour: config.reportHour, reportKeep: config.reportKeep, reportNotify: config.reportNotify, claudeAsk: config.claudeAsk, oceanNotify: config.oceanNotify, payoutNotify: config.payoutNotify, notifyPanel: config.notifyPanel, notifyWin: config.notifyWin, notifySound: config.notifySound, aiShare: config.aiShare, strataWake: config.strataWake, strataDir: config.strataDir, strataArgs: config.strataArgs, userName: config.userName, userInfo: config.userInfo, setupDone: config.setupDone, weatherOn: config.weatherOn, weather: wx, mineOn: config.mineOn, mineAddr: config.mineAddr, strataIdleMin: config.strataIdleMin, foremanOn: config.foremanOn, fmEvOn: config.fmEvOn, fmView: config.fmView, look3d: config.look3d, foremanPx: config.foremanPx, expandedNow: expanded, ollamaOff: config.ollamaOff, pages: config.pages, page: config.page, liteMode: config.liteMode, ecoLook: config.ecoLook, pagesOn: config.pagesOn, mineOrb: config.mineOrb, pageFriends: config.pageFriends, mineView: config.mineView, mOverInit: config.mOverInit, mFxInit: config.mFxInit, mineFx: config.mineFx, oceanInTotal: config.oceanInTotal, profLast: config.profLast, layoutProfiles: config.layoutProfiles, wxPlaces: config.wxPlaces, hiddenBlocks: config.hiddenBlocks, clocksOn: config.clocksOn, clocks: config.clocks, gameMode: config.gameMode, snapGuides: config.snapGuides, blockFont: config.blockFont, chatH: config.chatH, dockFx: config.dockFx, setZoom: config.setZoom, extraVoice: config.extraVoice, friendsFold: config.friendsFold, ytAdblock: config.ytAdblock, ytNoAds: config.ytNoAds, ytVideoOnly: config.ytVideoOnly, notesOn: config.notesOn, notesText: config.notesText, venomRoam: config.venomRoam, gfxSafe: config.gfxSafe, ytHwDecode: config.ytHwDecode !== false, mediaBrowser: config.mediaBrowser, cpuHotC: config.cpuHotC, warnDiskGB: config.warnDiskGB, warnRamPct: config.warnRamPct, warnCpuPct: config.warnCpuPct, warnInet: config.warnInet, gpuHotC: config.gpuHotC, fmNotify: config.fmNotify, fmMinerUrl: config.fmMinerUrl, aiLogOn: config.aiLogOn, spin: config.spin, density: config.density, skin: config.skin, sensors: config.sensors, shape: config.shape, shape2d: config.shape2d, shapeRim: config.shapeRim, glow: config.glow, scales: config.scales, updateUrl: config.updateUrl, version: app.getVersion(), overlayMode: config.overlayMode, ytMode: config.ytMode, ytEmbedSize: config.ytEmbedSize, sway: config.sway, discordVoiceOnly: config.discordVoiceOnly, discordAlsoOnline: config.discordAlsoOnline, dcOnlyMarked: config.dcOnlyMarked, dcMarked: config.dcMarked, looks: config.looks, winStyle: config.winStyle, discordName: config.discordName, voiceOverlay: config.voiceOverlay, overlayCorner: config.overlayCorner, winColor: config.winColor, friendsBox: config.friendsBox, ytOnTop: config.ytOnTop, fileIndex: fileIndexInfo(), viz: config.viz, pins: config.pins, micFloat: config.micFloat, onTop: config.onTop, wakeFront: config.wakeFront, autoOpen: config.autoOpen, steamOn: config.steamOn, hasSteamKey: !!config.steamKey, hasDcBot: !!config.dcBotToken, steamDl: config.steamDl, mediaOn: config.mediaOn, dcIcons: config.dcIcons, sysBox: config.sysBox, pillOff: config.pillOff, ballOff: config.ballOff, panelLayout: config.panelLayout, dcBot: dcbot.snapshot(), steamId: config.steamId, discordOn: config.discordOn, discordServers: config.discordServers, newsOn: config.newsOn, newsCats: config.newsCats, newsOnTop: config.newsOnTop, btcCur: config.btcCur, coins: config.coins, bgFx: config.bgFx, market, memoryOn: config.memoryOn, claudeDesktopLink: config.claudeDesktopLink, memoryDir: memory.DIR(), hiddenApps: config.hiddenApps, opacity: config.opacity, gpuUse: config.gpuUse, widgets: config.widgets, claudeCodeModel: config.claudeCodeModel, themeHue: config.themeHue, themeRegions: config.themeRegions, voiceEngine: config.voiceEngine, voiceFallback: config.voiceFallback, donateUrl: config.donateUrl, lang: config.lang, portalOn: config.portalOn, portalUrl: config.portalUrl, briefOn: config.briefOn, briefTime: config.briefTime, briefLen: config.briefLen, briefParts: config.briefParts, customPages: config.customPages, autoFit: config.autoFit, tradeOn: config.tradeOn, tradeCur: config.tradeCur, tradeEvery: config.tradeEvery, tradeStock: config.tradeStock, tradeFng: config.tradeFng, tradeDom: config.tradeDom, tradeHalv: config.tradeHalv, tradeWatch: config.tradeWatch, tradePort: config.tradePort, hasFinnhubKey: !!config.finnhubKey, design: config.design, designSet: config.designSet, designBlk: config.designBlk, designType: config.designType, designBtn: config.designBtn,
+  autostart: config.autostart, backend: config.backend, hasApiKey: !!config.anthropicApiKey,
+  ballScale: config.ballScale, labelScale: config.labelScale, tempScale: config.tempScale, appScale: config.appScale, wakeWords: config.wakeWords, voiceOutput: config.voiceOutput, voiceId: config.voiceId, voiceRobot: config.voiceRobot, micOnStart: config.micOnStart, systemAlertsVoice: config.systemAlertsVoice, system: watch?.data.ts ? withIcons(watch.data) : null }));
 ipcMain.on("open-memory", () => { fs.mkdirSync(memory.DIR(), { recursive: true }); shell.openPath(memory.DIR()); });
-// ---------- Strata mit Werkzeugen: sucht, liest, öffnet und schaut selbst nach, ohne Claude ----------
-// Werkzeug-Aufruf als Text (<werkzeug>{…}</werkzeug>), damit es mit jedem Strata-Server klappt, auch ohne Function-Calling
-const STRATA_TOOLS = {
-  dateien_suchen: { d: "Dateien/Ordner auf allen Laufwerken nach Namen suchen. args: {suchbegriff, inhalt?: true für Suche im Dateiinhalt}",
-    run: async (a) => { const r = a.inhalt ? await files.searchContent(String(a.suchbegriff || ""), 15) : await files.search(String(a.suchbegriff || ""), 15); return r.length ? r.join("\n") : "Nichts gefunden."; } },
-  datei_lesen: { d: "Textdatei lesen oder Ordner auflisten. args: {pfad}", run: async (a) => String(files.read(String(a.pfad || ""))).slice(0, 12000) },
-  oeffnen: { d: "Programm, Webseite, Ordner oder Datei öffnen. args: {befehl} wie der Nutzer es sagen würde, z. B. \"Öffne Discord\", \"Öffne C:\\\\Pfad\\\\Datei.zip\"",
-    run: async (a) => { const p = String(a.befehl || ""); if (/^[a-z]:[\\/]/i.test(p) && fs.existsSync(p)) return (await actions.openGuarded(p)) || "Geöffnet: " + p; return (await actions.run(p)) || "Nicht erkannt."; } },
-  systemstatus: { d: "Aktuelle Messwerte des PCs (CPU, GPU, RAM, Temperaturen, Programme). args: {}", run: async () => (watch ? watch.summary() : "Systemwache aus") },
-  gedaechtnis_suchen: { d: "Frühere Gespräche und Notizen durchsuchen. args: {suchbegriff}", run: async (a) => { const r = memory.search(String(a.suchbegriff || ""), 8); return r.length ? r.join("\n\n") : "Nichts im Gedächtnis."; } },
-  gedaechtnis_merken: { d: "Etwas dauerhaft merken (nur wenn der Nutzer es will). args: {notiz}", run: async (a) => (memory.remember(String(a.notiz || "")) ? "Gemerkt." : "Ging nicht.") },
-  claude_fragen: { d: "Nur wenn du es wirklich nicht selbst kannst (Internet, aktuelle Infos, Programmieren, schwierige Analyse): Claude um Hilfe bitten. Der Nutzer wird vorher gefragt. args: {grund}", run: null },
-};
-async function strataAgent(last, messages, onText) {
-  const tools = Object.entries(STRATA_TOOLS).map(([n, t]) => `- ${n}: ${t.d}`).join("\n");
-  const sys = systemPrompt("Argus", last, "strata") + `\n\nDu hast Werkzeuge auf diesem PC. Brauchst du eines, antworte NUR mit genau einer Zeile:\n<werkzeug>{"name": "…", "args": {…}}</werkzeug>\nDanach bekommst du das Ergebnis und antwortest dem Nutzer kurz auf Deutsch. Erfinde keine Ergebnisse, nutze das Werkzeug. Werkzeuge:\n${tools}`;
-  const msgs = [...messages];
-  for (let round = 0; round < 4; round++) {
-    let held = "";
-    const text = await strata.ask(sys, msgs, (t) => { held = t; if (!/^\s*<w/i.test(t) && !/^\s*<$/.test(t)) onText(t); });
-    const m = /<werkzeug>\s*([\s\S]*?)\s*(?:<\/werkzeug>|$)/i.exec(text);
-    if (!m) return text || held;
-    let call; try { call = JSON.parse(m[1]); } catch { try { call = JSON.parse(m[1].replace(/'/g, '"')); } catch { return text.replace(m[0], "").trim() || "Das habe ich nicht verstanden."; } }
-    const tool = STRATA_TOOLS[call?.name];
-    if (call?.name === "claude_fragen") return { needClaude: String(call.args?.grund || "") };
-    if (!tool) { msgs.push({ role: "assistant", content: m[0] }, { role: "user", content: `Ergebnis: Werkzeug ${call?.name} gibt es nicht.` }); continue; }
-    aiLog(`Strata nutzt ${call.name}`, "tool"); sendUI("ai-who", { who: "local", label: "Strata · " + (TOOL_DE[call.name] || call.name) });
-    let res; try { res = await tool.run(call.args || {}); } catch (e) { res = "Fehler: " + (e.message || e); }
-    msgs.push({ role: "assistant", content: m[0] }, { role: "user", content: "Ergebnis von " + call.name + ":\n" + String(res).slice(0, 12000) + "\n\nAntworte jetzt dem Nutzer (oder nutze noch ein Werkzeug)." });
-  }
-  return "Ich bin nach mehreren Schritten nicht weitergekommen.";
-}
-// KI-Verlauf: was die KI gerade tut (welche KI, Werkzeuge, Dauer, Verbrauch), die letzten 60 Schritte, für den Block „KI-Verlauf“
-const aiHist = [];
-function aiLog(t, kind = "") { const e = [Date.now(), String(t).slice(0, 200), kind]; aiHist.push(e); if (aiHist.length > 60) aiHist.shift(); sendUI("ai-log", e); }
-ipcMain.handle("ai-hist", () => aiHist);
-const farmKwh = (k) => { const b = report.build(k); const v = (b?.farms || []).filter((f) => f.kwh != null); return v.length ? v.reduce((a, f) => a + f.kwh, 0) : null; };
-ipcMain.handle("energy-get", () => ({ today: farmKwh(report.dayKey()), yesterday: farmKwh(report.yesterday()) }));
-ipcMain.handle("report-get", (_e, k) => report.build(k || report.yesterday()) || report.build(report.dayKey()));
-ipcMain.handle("report-days", () => report.days());
-const TOOL_DE = { lokale_ki: "fragt die lokale KI", systemstatus: "liest die Systemwerte", oeffnen: "öffnet etwas", gedaechtnis_suchen: "durchsucht das Gedächtnis", gedaechtnis_verlauf: "liest frühere Gespräche", gedaechtnis_merken: "merkt sich etwas", dateien_suchen: "sucht Dateien", datei_lesen: "liest eine Datei", WebSearch: "sucht im Internet", WebFetch: "liest eine Webseite" };
-ipcMain.on("ask", async (event, { id, messages }) => {
-  const send = (ch, payload) => { if (!event.sender.isDestroyed()) event.sender.send(ch, { id, ...payload }); };
-  try {
-    let last = messages[messages.length - 1]?.content || "";
-    // Rückfrage „Soll ich Claude fragen?“ beantwortet: ja = mit der gemerkten Frage zu Claude, nein = fallen lassen
-    let allowClaude = toClaude(last);
-    if (pendingClaude && Date.now() - pendingClaude.t < 10 * 60e3) {
-      const p0 = pendingClaude; pendingClaude = null;
-      if (/^\s*(ja|jo|jep|ok|okay|klar|gerne?|mach(?:\s+das)?|los|yes|bitte|frag(?:\s+ihn)?)\b/i.test(last)) { messages = p0.messages; last = messages[messages.length - 1]?.content || ""; allowClaude = true; }
-      else if (/^\s*(nein|nee|ne|nö|lass|nicht)\b/i.test(last)) return send("ask-done", { text: "Okay, dann frage ich Claude nicht." });
-    }
-    let b = allowClaude ? await pickBackend(last, false, true) : await pickBackend(last);
-    // Claude kostet Abo-Kontingent: ohne ausdrückliche Ansage erst nachfragen (Einstellung „Vor Claude fragen“)
-    const askFirst = (why) => { pendingClaude = { messages, t: Date.now() }; const t = (why ? why + " " : "") + "Dafür würde ich Claude fragen, das kostet Abo-Kontingent. Soll ich? (ja / nein)"; aiLog("Wartet auf dein OK für Claude", "start"); sendUI("ai-who", { who: null }); return send("ask-done", { text: t }); };
-    if ((b.kind === "abo" || b.kind === "claude") && !allowClaude && config.claudeAsk !== false && strata.findDir?.()) return askFirst("");
-    const t0 = Date.now(), q = last.length > 60 ? last.slice(0, 60) + "…" : last;
-    aiLog(`Frage „${q}“ → ${b.label}`, "start");
-    const onText = (text) => send("ask-delta", { text });
-    sendUI("ai-who", { who: b.who, label: b.label });
-    if (b.kind === "abo") {
-      try { const text = await askClaudeCode(messages, onText); sendUI("ai-who", { who: null }); remember(last, text, "Claude"); aiLog(`Fertig nach ${((Date.now() - t0) / 1000).toFixed(1)} s, ${text.length} Zeichen`, "done"); return send("ask-done", { text }); }
-      catch (e) { aiLog("Claude-Abo nicht nutzbar: " + (e.message || e), "err"); blockClaudeCode(e); pushAiStatus(); b = await pickBackend(last, true); aiLog("Weiter mit " + b.label, "start"); sendUI("ai-who", { who: b.who, label: b.label }); }
-    }
-    const text = b.kind === "claude" ? await askClaude(b, messages, onText)
-      : b.kind === "openai" ? await askOpenAI(b, messages, onText)
-      : b.kind === "ollama" ? await askOllama(b, messages, onText)
-      : b.kind === "strata" ? (strataUsed = Date.now(), await strataAgent(last, messages, onText).finally(() => { strataUsed = Date.now(); }))
-      : await askDemo(messages, onText);
-    if (text && typeof text === "object" && "needClaude" in text) return askFirst("Das schaffe ich allein nicht gut" + (text.needClaude ? ` (${text.needClaude})` : "") + ".");
-    sendUI("ai-who", { who: null });
-    if (b.kind !== "demo") remember(last, text, b.kind === "claude" ? "Claude" : b.kind === "openai" ? b.p.name : "Lokal");
-    aiLog(`Fertig nach ${((Date.now() - t0) / 1000).toFixed(1)} s, ${text.length} Zeichen`, "done");
-    send("ask-done", { text });
-  } catch (e) {
-    aiLog("Fehler: " + (e.message || e), "err");
-    sendUI("ai-who", { who: null });
-    send("ask-error", errorText(e));
-  }
-});
 
 // ---------- Fenster ----------
 const MARGIN = 12, MIN_SIZE = 200, MAX_SIZE = 900;
@@ -1400,7 +712,6 @@ async function createWindow(port) {
   });
   discordUiOrigin = `http://127.0.0.1:${port}`;
   await win.loadURL(discordUiOrigin + "/").catch((e) => console.warn("UI laden fehlgeschlagen:", e.message));
-  sendUI("voice-status", voiceState);
   sendUI("layout", { corner: config.corner, size: config.size, expanded });
   watchCursor();
 }
@@ -1545,40 +856,6 @@ function openDonate() {
   else if (alive()) win.webContents.send("notice", "Noch kein Spendenlink hinterlegt: Einstellungen › Allgemein › Sprache und Unterstützung.");
 }
 ipcMain.on("open-donate", () => openDonate());
-// Tagesbriefing (briefing.js): Text aus den schon geladenen Daten, Karte und Sprache im Panel
-const briefing = require("./briefing");
-function briefData() {
-  const c = config, cur = c.btcCur === "eur" ? "eur" : "usd", d = { name: c.userName, hour: new Date().getHours(), cur, btc: market.btc, wx: wx.data };
-  const accts = (farmSt?.accounts || []).filter((a) => !a.hidden && a.miners?.length && !a.pxOff);
-  if (accts.length) { const all = accts.flatMap((a) => a.miners); d.farm = { total: all.length, on: all.filter((m) => m.on === true).length }; d.events = (farmEvents(30) || []).filter((e) => Date.now() - e[0] <= 864e5); }
-  const days = (mine.pools || []).map((p) => p.day).filter((v) => typeof v === "number");
-  if (days.length) d.mineDay = days.reduce((x, y) => x + y, 0);
-  try { const st = updState; if (st?.ready) d.update = "Argus Version " + (st.version || "") + " ist bereit"; } catch {}
-  d.news = [...(market.krypto || []), ...(market.tech || [])];
-  return d;
-}
-// Schlagzeilen frisch holen (Welt, Krypto, Tech), höchstens 8 s warten; sonst gelten die schon geladenen
-async function briefNews(d) {
-  try { const f = await Promise.race([news.feeds(["welt", "krypto", "tech"]), new Promise((_r, j) => setTimeout(() => j(new Error("Zeit")), 8000))]); d.news = [...(f.welt || []), ...(f.krypto || []), ...(f.tech || [])]; } catch {}
-}
-async function briefNow() { const d = briefData(); if (config.briefParts?.headlines !== false) await briefNews(d); return briefing.build(d, { len: config.briefLen, parts: Object.keys(briefing.PARTS.reduce((o, k) => (config.briefParts?.[k] !== false && (o[k] = 1), o), {})) }); }
-ipcMain.handle("brief-build", () => briefNow());
-setInterval(() => {
-  if (!config.briefOn || !alive()) return;
-  const n = new Date(), today = n.toLocaleDateString("sv-SE"), [h, m] = String(config.briefTime || "08:00").split(":").map(Number);
-  if (config.briefLast === today || n.getHours() * 60 + n.getMinutes() < (h || 0) * 60 + (m || 0)) return;
-  config.briefLast = today; saveConfig(); briefNow().then((b) => sendUI("brief", b)).catch(() => {});
-}, 60e3);
-ipcMain.handle("portal-data", () => portal.data());
-ipcMain.handle("portal-login", () => portal.login());
-ipcMain.handle("iob-data", () => iob.data());
-ipcMain.handle("iob-tree", () => iob.tree());
-ipcMain.handle("iob-group", (_e, k) => (typeof k === "string" ? iob.group(k) : []));
-ipcMain.handle("iob-browse", (_e, q) => iob.browse(q));
-ipcMain.handle("iob-set", (_e, id, val) => (typeof id === "string" && ["boolean", "number", "string"].includes(typeof val) ? iob.setState(id, val) : { ok: false }));
-ipcMain.handle("fmdash-data", () => fmdash.data());
-ipcMain.handle("fmdash-login", () => fmdash.login());
-ipcMain.handle("trade-data", () => trade.fetchAll(config).catch(() => ({ ts: Date.now(), q: {}, m: {}, err: "Kurse konnten nicht geladen werden." })));
 // Menütexte auf Englisch (Einstellung „Sprache“); Einträge mit Namen (z. B. „Notizblock“ ausblenden) über Muster
 const MENU_EN = {"Kugel wieder sichtbar machen":"Make the orb visible again","2D-Darstellung (flach)":"2D display (flat)","Alle einblenden":"Show all","Alles in der Grundfarbe":"Everything in the base color","Alles markieren":"Select all","Anordnung zurücksetzen":"Reset arrangement","Anzeigen":"Displays","Argus unterstützen (Spenden)":"Support Argus (donate)","Aufleuchten der Aktivität":"Activity flash","Aus":"Off","Ausblenden  (Strg+Umschalt+J holt mich zurück)":"Hide  (Ctrl+Shift+J brings me back)","Ausschneiden":"Cut","Aussparung aktiv":"Cut-out active","Aussparung neu anordnen …":"Rearrange cut-out …","Beenden":"Quit","Beschriftungen":"Labels","Beschriftungen ausblenden":"Hide labels","Blau":"Blue","CPU blau, GPU grün, RAM lila":"CPU blue, GPU green, RAM purple","Cyan":"Cyan","Darstellung":"Style","Discord-Freunde":"Discord friends","Drehtempo":"Spin speed","Einfügen":"Paste","Einrichten …":"Set up …","Einstellungen":"Settings","Etwas kleiner":"Slightly smaller","Farbe":"Color","Fenster":"Windows","Fenster zurückholen (mittig, Standardgröße)":"Recover window (centered, default size)","Form":"Shape","Freundesliste":"Friends list","Freundesliste anzeigen":"Show friends list","Gerade":"Straight","Glühen":"Glow","Gold":"Gold","Groß":"Large","Größe":"Size","Grün":"Green","Klein":"Small","Kopieren":"Copy","Kugel":"Orb","Kugel einblenden":"Show orb","Kugel entfernen":"Remove orb","Langsam":"Slow","Last-Anzeige ausblenden":"Hide load display","Layout":"Layout","Limette":"Lime","Material":"Material","Messwerte":"Readings","Mini-Widget: alle Anzeigen":"Mini widget: all displays","Musik-Player einblenden":"Show music player","Nach Updates suchen":"Check for updates","Nach hinten":"Tilted back","Nach hinten legen":"Send to back","Nach links gedreht":"Turned left","Nach rechts gedreht":"Turned right","Nach vorn":"Tilted forward","Nach vorn holen":"Bring to front","Neigung (3D)":"Tilt (3D)","Normal":"Normal","Notizblock":"Notepad","Nur eine":"Only one","Orange":"Orange","Pink":"Pink","Profil laden":"Load profile","Rand der Form":"Shape outline","Regionen bunt":"Regions colorful","Regionen in der Grundfarbe":"Regions in the base color","Rot":"Red","Schnell":"Fast","Schwach":"Weak","Sehr groß":"Very large","Skin":"Skin","Stark":"Strong","Statusanzeige (Leerlauf …)":"Status display (idle …)","Statusanzeige ausblenden":"Hide status display","Steam-Freunde":"Steam friends","Steht":"Still","Strata-Knopf":"Strata button","Strata-Knopf ausblenden":"Hide Strata button","Türkis":"Teal","Violett":"Violet","Weitere Einstellungen …":"More settings …","Wenig":"Little","Wer antwortet („Claude · Lokal“)":"Who answers (“Claude · Local”)","Wie bisher (bis zu 3)":"As before (up to 3)","„Claude · Lokal“ ausblenden":"Hide “Claude · Local”","Aktiv":"Active","Anordnen":"Arrange","Anordnen beenden":"Stop arranging","Beschriftung":"Label","Button":"Button","Statusanzeige":"Status display","Claude · Lokal":"Claude · Local","Laufende Programme":"Running programs","… davon „Claude“":"… of which “Claude”","… davon „Lokal“":"… of which “Local”","Fenster zurückholen":"Recover window","Neigung":"Tilt"};
 const MENU_RE = [[/^„(.*)“ ausblenden$/, "Hide “$1”"], [/^Anzeige „(.*)“ ausblenden$/, "Hide display “$1”"], [/^Einblenden: (.*)$/, "Show: $1"], [/^Lüfter „(.*)“ einblenden$/, "Show fan “$1”"], [/^(.*) \(keine Daten\)$/, "$1 (no data)"]];
@@ -1773,10 +1050,9 @@ ipcMain.on("ctx-menu", (e, s = {}) => {
 ipcMain.on("resize-by", (_e, factor) => setSize(config.size * factor));
 // Ziehen am Griff folgt der Maus direkt, ohne Animation
 ipcMain.on("set-size", (_e, px) => { if (Number.isFinite(px)) setSize(px, false); });
-ipcMain.on("setup-local", () => ensureLocalAI(true));
 // Einrichtung: PC-Ausstattung für die Empfehlung der lokalen KI (RAM, Kerne, Grafikkarte mit Speicher)
 ipcMain.handle("pc-info", async () => {
-  const out = { ramGB: Math.round(os.totalmem() / GB), cores: os.cpus().length, cpu: (os.cpus()[0]?.model || "").trim(), gpu: "", vramGB: 0, strataDir: strata.findDir?.() || "", claudeCode: !!findClaudeCode() };
+  const out = { ramGB: Math.round(os.totalmem() / GB), cores: os.cpus().length, cpu: (os.cpus()[0]?.model || "").trim(), gpu: "", vramGB: 0 };
   if (process.platform !== "win32") return out;
   const run = (cmd, args) => new Promise((r) => execFile(cmd, args, { windowsHide: true, timeout: 6000 }, (e, so) => r(e ? "" : String(so || ""))));
   const nv = (await run("nvidia-smi", ["--query-gpu=name,memory.total", "--format=csv,noheader,nounits"])).split(/\r?\n/)[0];
@@ -1784,14 +1060,6 @@ ipcMain.handle("pc-info", async () => {
   else out.gpu = (await run("powershell.exe", ["-NoProfile", "-Command", "(Get-CimInstance Win32_VideoController | Select-Object -First 1).Name"])).trim();
   return out;
 });
-// Einrichtung: Strata-Ordner auswählen (prüft, ob dort Strata liegt)
-ipcMain.handle("pick-folder", async () => {
-  const r = await dialog.showOpenDialog(win, { title: "Strata-Ordner wählen", properties: ["openDirectory"] });
-  const dir = r.canceled ? "" : r.filePaths[0] || "";
-  return { dir, ok: !!dir && ["START-HERE.bat", "Strata-Start.cmd"].some((f) => fs.existsSync(path.join(dir, f))) };
-});
-let strataUsed = Date.now(), strataPrev = "aus";
-function unloadOllama() { fetch((config.ollamaUrl || "http://127.0.0.1:11434") + "/api/generate", { method: "POST", body: JSON.stringify({ model: localModel(), keep_alive: 0 }) }).catch(() => {}); }
 // Einstellungen sichern und laden (ohne Schlüssel und Tokens, die bleiben nur auf diesem PC)
 const SECRET_KEYS = ["iobPass", "steamKey", "dcBotToken", "anthropicApiKey", "aiKey", "foremanKey", "finnhubKey", "shareTurnPass"];
 ipcMain.handle("settings-export", async () => {
@@ -1799,7 +1067,6 @@ ipcMain.handle("settings-export", async () => {
   if (r.canceled || !r.filePath) return { ok: false };
   const out = { jarvis: app.getVersion(), saved: new Date().toISOString() };
   for (const k of Object.keys(SETTABLE)) if (!SECRET_KEYS.includes(k) && config[k] !== undefined) out[k] = config[k];
-  out.foremanAccounts = fmAccts().map((a) => ({ name: a.name, client: a.client })); // ohne Schlüssel
   fs.writeFileSync(r.filePath, JSON.stringify(out, null, 2)); return { ok: true, file: r.filePath };
 });
 ipcMain.handle("settings-import", async () => {
@@ -1808,17 +1075,10 @@ ipcMain.handle("settings-import", async () => {
   let j; try { j = JSON.parse(fs.readFileSync(r.filePaths[0], "utf8")); } catch { return { ok: false, error: "Datei ist keine Argus-Sicherung." }; }
   let n = 0;
   for (const [k, v] of Object.entries(j || {})) if (SETTABLE[k] && !SECRET_KEYS.includes(k) && typeof v === SETTABLE[k] && v !== null) { config[k] = v; n++; }
-  if (Array.isArray(j?.foremanAccounts)) { const keys = new Map(fmAccts().map((a) => [a.client, a.key])); config.foremanAccounts = cleanAccts(j.foremanAccounts.map((a) => ({ ...a, key: keys.get(String(a?.client || "")) || "" }))); n++; }
   if (!n) return { ok: false, error: "In der Datei stehen keine Argus-Einstellungen." };
   config.widgets = mergeWidgets(config.widgets); saveConfig();
   setTimeout(() => { crash.clean(); app.relaunch(); app.exit(0); }, 600); // sauber neu starten, damit alles die neuen Werte nimmt
   return { ok: true, n };
-});
-// Ein/Aus-Knopf für Strata; der Zustand bleibt gemerkt, beim nächsten Argus-Start wird Strata wieder geladen, wenn er an war
-ipcMain.handle("strata-toggle", async () => {
-  const s = strata.snapshot(), on = s.state === "an" || s.state === "lädt";
-  config.strataOn = !on; saveConfig();
-  return on ? strata.stop() : strata.start();
 });
 // Fensterknöpfe im Panel
 ipcMain.on("win-mode", (_e, mode) => {
@@ -1861,11 +1121,6 @@ ipcMain.handle("set-config", (_e, patch) => {
     try { const f = path.join(path.dirname(CONFIG_PATH), "notizen-backup.json"); fs.writeFileSync(f + ".tmp", JSON.stringify({ notesPages: config.notesPages, notesCur: config.notesCur })); fs.renameSync(f + ".tmp", f); } catch {}
   }
   if ("backgroundPresentation" in patch) backgroundPresentationController?.setMode(config.backgroundPresentation);
-  if ("portalOn" in patch) portal.setOn(config.portalOn);
-  if ("fmDashOn" in patch) fmdash.setOn(config.fmDashOn);
-  if (["iobOn", "iobUrl", "iobUser", "iobPass", "iobPick", "iobWrite", "iobAll"].some((k) => k in patch)) iob.set({ on: !!config.iobOn, url: config.iobUrl, user: config.iobUser, pass: unseal(config.iobPass) || "", write: !!config.iobWrite, all: config.iobAll !== false, pick: (Array.isArray(config.iobPick) ? config.iobPick : []).filter((p) => p && typeof p.id === "string").slice(0, 60) });
-  if ("portalUrl" in patch) portal.rehost();
-  if ("backend" in patch || "claudeCodeModel" in patch) setTimeout(pushAiStatus, 300);
   if ("claudeDesktopLink" in patch) linkClaudeDesktop();
   if ("newsOn" in patch) config.newsOn ? openNews() : closeNews();
   if ("onTop" in patch || "taskbarOn" in patch || "taskbarShow" in patch) applyTop();
@@ -1895,37 +1150,12 @@ ipcMain.handle("set-config", (_e, patch) => {
   if ("userName" in patch) { config.userName = String(config.userName).trim().slice(0, 40); memory.setUser?.(config.userName); }
   if ("userInfo" in patch) config.userInfo = String(config.userInfo).slice(0, 500);
   if (("weatherOn" in patch || "wxPlaces" in patch) && config.weatherOn) { weatherService.refresh(); }
-  if ("foremanPx" in patch) pollFarm();
   if ("gfxSafe" in patch || "ytHwDecode" in patch) restartSoon(800);
   if (["cpuHotC", "gpuHotC", "warnDiskGB", "warnRamPct", "warnCpuPct", "warnInet"].some((k) => k in patch) && watch) watch.limits = { cpu: config.cpuHotC, gpu: config.gpuHotC, diskGB: config.warnDiskGB, ramPct: config.warnRamPct, cpuPct: config.warnCpuPct, inet: config.warnInet }; // Grafikmodus gilt erst nach Neustart
-  if ("foremanOn" in patch) { farmSt = null; farmPrev = {}; for (const k in farmConf) delete farmConf[k]; pollFarm(); }
-  if ("aiShare" in patch || "strataWake" in patch || "claudeAsk" in patch) pushAiStatus();
-  if ("miningOn" in patch) { pollFarm(); }
-  if ("mineAddr" in patch || "mineOn" in patch || "miningOn" in patch) { mine.pools = []; mine.pool = null; mine.st = {}; pollPool(); pollNet(); }
-  if ("backend" in patch) { ccBlockedUntil = 0; ccPath = undefined; }
-  if (patch.ollamaOff === true) stopOllama();
-  if ("backend" in patch || "ollamaModel" in patch || "ollamaOff" in patch) { modelRefreshed = false; installTried = false; ensureLocalAI(true); }
   tray?.setContextMenu(trayMenu());
   return true;
 });
-// Befehle wie "öffne Brave" oder "öffne gamestar.de" direkt ausführen
-// ---------- Selbstverbesserung: seit 0.58.20 abgeschaltet (selfimprove.js), Befehle werden abgelehnt ----------
 function restartSoon(ms = 6000) { setTimeout(() => { crash.clean(); app.relaunch(); app.exit(0); }, ms); }
-function selfResult(r) { sendUI("self-improve", r); if (r.restart) restartSoon(); return r.text; }
-function handleSelf(cmd) {
-  const r = selfimprove.respond(cmd);
-  return ["improve", "check", "explain"].includes(cmd.kind) ? r.text : selfResult(r);
-}
-ipcMain.handle("self-apply", () => selfResult(selfimprove.respond({ kind: "apply" })));
-ipcMain.handle("self-discard", () => { const { ok, text } = selfimprove.discard(); return selfResult({ ok, text }); });
-ipcMain.handle("self-offer", () => null);
-ipcMain.on("open-changelog", () => {
-  // Gibt es noch keine Verbesserung, die Datei mit kurzer Erklärung anlegen, damit sich trotzdem etwas öffnet
-  const f = selfimprove.CHANGELOG();
-  if (!fs.existsSync(f)) fs.writeFileSync(f, "# Selbst-Verbesserungen von Argus\n\nDie Selbstverbesserung ist in dieser Version aus Sicherheitsgründen abgeschaltet.\n");
-  shell.openPath(f);
-});
-let prevAction = "";
 // Laufendes Programm in den Vordergrund holen (statt es noch einmal zu starten); false = kein Fenster gefunden
 ipcMain.handle("focus-app", (_e, key) => new Promise((resolve) => {
   if (process.platform !== "win32" || !/^[\w .-]{1,60}$/.test(String(key || ""))) return resolve(false);
@@ -1934,54 +1164,9 @@ ipcMain.handle("focus-app", (_e, key) => new Promise((resolve) => {
     "if (-not $p) { 'none'; exit }; $h = $p.MainWindowHandle; if ([AW]::IsIconic($h)) { [AW]::ShowWindow($h, 9) | Out-Null }; [AW]::SetForegroundWindow($h) | Out-Null; 'ok'";
   execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", ps], { timeout: 8000, windowsHide: true }, (err, out) => resolve(!err && /ok/.test(String(out))));
 }));
-ipcMain.handle("action", async (_e, text) => { try { const prev = prevAction; prevAction = text; const self = selfimprove.classify(text, prev, { stage: selfimprove.stageState() }); if (self) return handleSelf(self);
-  const mem = memory.parse(text); if (mem) { const r = memory.run(mem); remember(text, r, "Argus"); return r; }
-  const did = await actions.run(text); if (did) remember(text, did, "Argus"); return did; } catch (e) { return "Das hat nicht geklappt: " + (e.message || e); } });
-// Argus-Stimme (Piper): bei Fehler einmal erneut versuchen und den Grund ins Fehlerprotokoll schreiben, statt still auf die Windows-Stimme zu fallen
-// Eigener lokaler Sprachserver (OpenAI-kompatibel: POST /v1/audio/speech), z. B. für stärkere Stimmen auf einer Grafikkarte. Nur Adressen im eigenen Rechner oder Heimnetz.
-const localUrl = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) && (/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(x.hostname) || x.hostname.endsWith(".local")); } catch { return false; } };
-async function serverTts(text) {
-  const u = String(config.voiceServer || ""); if (!localUrl(u)) throw new Error("Sprachserver-Adresse fehlt oder ist nicht lokal");
-  // Adresse endet auf /tts: einfache Form {text, voice, engine, speed}; sonst OpenAI-kompatibel (/v1/audio/speech)
-  const simple = /\/tts\/?$/.test(u), url = simple ? u.replace(/\/+$/, "") : u.replace(/\/+$/, "") + "/v1/audio/speech";
-  const body = simple ? { text, voice: config.voiceServerVoice || "default", engine: config.voiceServerModel || undefined, speed: 1, robot: !!config.voiceRobot }
-    : { model: config.voiceServerModel || "tts-1", input: text, voice: config.voiceServerVoice || "default", response_format: "wav" };
-  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(60000) });
-  if (!r.ok) throw new Error("Sprachserver antwortet mit " + r.status);
-  return Buffer.from(await r.arrayBuffer());
-}
-ipcMain.handle("tts", async (_e, text, id) => {
-  if ((config.voiceEngine === "server" && !id) || id === "server") { try { return await serverTts(text); } catch (e) { logError(new Error("Sprachserver: " + (e.message || e))); if (id === "server") return null; /* läuft der Server nicht, spricht die Argus-Stimme (Piper) */ try { const w = await synthesize(text, undefined); if (w) return w; } catch {} return null; } }
-  if (config.voiceEngine === "windows" && !id) return null;
-  const vid = typeof id === "string" && VOICES.some((v) => v.id === id) ? id : undefined;
-  for (let i = 0; i < 2; i++) { try { const w = await synthesize(text, vid); if (w) return w; break; } catch (e) { logError(new Error("Argus-Stimme: " + (e.message || e))); await new Promise((r) => setTimeout(r, 400)); } }
-  return null;
-});
-const voiceRows = () => VOICES.map((v) => ({ id: v.id, label: v.label, gender: v.gender, mb: v.mb, installed: voiceHas(v.id), active: v.id === config.voiceId }));
-// Stimmen des lokalen Sprachservers (GET /voices) für die Auswahl in den Einstellungen
-ipcMain.handle("voice-server-voices", async () => {
-  const u = String(config.voiceServer || ""); if (!localUrl(u)) return [];
-  try { const r = await fetch(new URL(u).origin + "/voices", { signal: AbortSignal.timeout(3000) }); const j = await r.json(); return (Array.isArray(j) ? j : []).slice(0, 40).map((v) => ({ id: String(v.id || "").slice(0, 60), label: String(v.label || v.id || "").slice(0, 80) })).filter((v) => v.id); } catch { return []; }
-});
-ipcMain.handle("voice-list", () => ({ server: { url: config.voiceServer || "", model: config.voiceServerModel || "", voice: config.voiceServerVoice || "", active: config.voiceEngine === "server" }, dir: PIPER_DIR, runtime: fs.existsSync(piperExe()), win: process.platform === "win32", voices: voiceRows(), current: config.voiceId, robot: !!config.voiceRobot }));
-ipcMain.handle("voice-install", async (_e, id) => {
-  if (!VOICES.some((v) => v.id === id)) return { ok: false, error: "unbekannte Stimme" };
-  if (process.platform !== "win32") return { ok: false, error: "Die Argus-Stimme gibt es bisher nur unter Windows." };
-  try { await installVoice(id, (p) => sendUI("voice-progress", { id, pct: p })); piperReady = fs.existsSync(piperExe()) && voiceHas(config.voiceId); return { ok: true }; }
-  catch (e) { try { fs.rmSync(voiceFileOf(id) + ".part", { force: true }); } catch {} return { ok: false, error: String(e.message || e) }; }
-});
-ipcMain.handle("voice-remove", (_e, id) => {
-  if (!VOICES.some((v) => v.id === id)) return false;
-  for (const x of ["", ".json", ".part"]) { try { fs.rmSync(voiceFileOf(id) + x, { force: true }); } catch {} }
-  if (id === config.voiceId) piperReady = false;
-  return true;
-});
-ipcMain.handle("voice-use", (_e, id) => {
-  if (id === "server") { if (!localUrl(config.voiceServer)) return false; config.voiceEngine = "server"; saveConfig(); return true; }
-  if (!VOICES.some((v) => v.id === id) || !voiceHas(id)) return false;
-  config.voiceId = id; config.voiceEngine = "jarvis"; piperReady = fs.existsSync(piperExe()); saveConfig(); return true;
-});
-ipcMain.handle("tts-state", () => ({ ready: piperReady, win: process.platform === "win32" }));
+ipcMain.handle("action", async (_e, text) => { try {
+  const mem = memory.parse(text); if (mem) return memory.run(mem);
+  return await actions.run(text); } catch (e) { return "Das hat nicht geklappt: " + (e.message || e); } });
 // Panel am Rand größer/kleiner ziehen; die angedockte Ecke bleibt stehen
 ipcMain.on("set-panel-size", (_e, w, h) => {
   if (!win || !expanded || !Number.isFinite(w) || !Number.isFinite(h)) return;
@@ -2049,8 +1234,6 @@ ipcMain.on("move-start", () => {
 ipcMain.on("move-end", () => { clearInterval(moveTimer); moveTimer = null; config.corner = nearestCorner(); saveConfig(); });
 // Leere, durchsichtige Fensterfläche lässt Klicks zum Desktop durch
 ipcMain.on("click-through", (_e, on) => win?.setIgnoreMouseEvents(!!on, { forward: true }));
-ipcMain.handle("local-ai", () => localState);
-ipcMain.handle("ai-status", () => aiStatus());
 ipcMain.on("set-expanded", (_e, on, focus) => setExpanded(!!on, !!focus));
 ipcMain.on("open-settings", () => shell.openPath(CONFIG_PATH));
 
@@ -2077,9 +1260,6 @@ app.whenReady().then(async () => {
   try { if (config.uiMode === "apple") { config.uiMode = "klassisch"; writeConfigNow(); } } catch (e) { logError(e); }
   try { fs.rmSync(path.join(app.getPath("userData"), "ui-start.json")); } catch {}
   startStep("Discord-Konto", () => startDiscordSocial());
-  try { iob.init({ on: !!config.iobOn, url: config.iobUrl, user: config.iobUser, pass: unseal(config.iobPass) || "", write: !!config.iobWrite, all: config.iobAll !== false, pick: (Array.isArray(config.iobPick) ? config.iobPick : []).filter((p) => p && typeof p.id === "string").slice(0, 60) }, () => sendUI("iob", iob.data())); } catch {}
-  try { fmdash.init(require("electron"), config.fmDashOn, (x) => { try { fs.writeFileSync(path.join(app.getPath("userData"), "foreman-dashboard-beispiel.json"), JSON.stringify(x, null, 1).slice(0, 3000)); } catch {} }); } catch {}
-  try { portal.init(require("electron"), config.portalOn, (s) => { try { fs.writeFileSync(path.join(app.getPath("userData"), "portal-typen-beispiel.json"), JSON.stringify(s, null, 1).slice(0, 4000)); } catch {} }, () => config.portalUrl); } catch {}
   setTimeout(edgeWatch, 3000);
   if (process.platform === "win32") app.setAppUserModelId("de.jarvis.desktop");
   if (config.autostart) try { applyAutostart(); } catch (e) { logError(e); } // Autostart-Eintrag auf die aktuelle Programmdatei (nach dem Umzug Argus.exe)
@@ -2108,19 +1288,6 @@ app.whenReady().then(async () => {
     if (ytStartNote?.reason === "video") sendUI("notice", "Argus ist zuletzt beim Laden eines YouTube-Videos abgestürzt. Das Video wird nicht mehr automatisch geöffnet, YouTube startet auf der Startseite.");
     else if (ytStartNote?.reason === "unclean") sendUI("notice", "Argus wurde zuletzt nicht normal beendet. YouTube öffnet sich diesmal nicht von selbst und startet auf der Startseite.");
     if (config.ytOpen === "panel") ytEmbedShow(""); if (config.twOpen === "panel") twEmbedShow(""); else if (config.twOpen === "win") openTwitch(""); } catch (e) { logError(e); } }, 3000);
-  strata.init(() => config, (s) => {
-    if (s.state === "an" && strataPrev !== "an") { strataUsed = Date.now(); unloadOllama(); } // Strata übernimmt: kleines Modell aus dem Grafikspeicher werfen
-    strataPrev = s.state; sendUI("strata", s); pushAiStatus();
-  });
-  // Autostopp: läuft Strata und wurde lange nichts gefragt, beenden und den Arbeitsspeicher freigeben
-  setInterval(() => {
-    const m = Number(config.strataIdleMin) || 0;
-    if (m > 0 && strata.running() && Date.now() - strataUsed > m * 60e3) {
-      config.strataOn = false; saveConfig();
-      strata.stop().then(() => sendUI("notice", `Strata nach ${m} Minuten ohne Frage beendet, Arbeitsspeicher wieder frei.`)).catch(logError);
-    }
-  }, 60e3);
-  setInterval(() => strata.check(), 15e3); setTimeout(() => (config.strataOn ? strata.start() : strata.check()), 6000); // neue Nutzer entscheiden in der Einrichtung (Admin-Abfrage)
   startDcBot();
   startMedia();
   // Steam-Downloads alle 5 Sekunden aus den Spieldateien lesen, an die Systemwache
@@ -2135,26 +1302,12 @@ app.whenReady().then(async () => {
     if (sig !== dlSig) { dlSig = sig; if (alive()) win.webContents.send("steam-dl", l); }
   }, 5000);
   globalShortcut.register("CommandOrControl+Shift+J", () => { if (!alive()) return; toggleVisible(); });
-  ensureVoiceModel();
-  setInterval(pushAiStatus, 15000); setTimeout(pushAiStatus, 2500);
   if (config.systemWatch) {
     watch = new SystemWatch((data) => { netRx = (data?.net?.rxKBs || 0) * 1024; sendUI("system", withIcons(data)); });
     watch.limits = { cpu: config.cpuHotC, gpu: config.gpuHotC, diskGB: config.warnDiskGB, ramPct: config.warnRamPct, cpuPct: config.warnCpuPct, inet: config.warnInet };
     watch.appsOn = config.widgets.apps.on;
     watch.start();
   }
-  // 0.31.5: Ollama nicht installiert, Strata aber da → Ollama gilt als bewusst entfernt (Strata ersetzt es) und wird nicht nachinstalliert
-  // 0.31.6: Strata installiert → Ollama aus (Strata ersetzt es; 0.31.4 hatte das gerade entfernte Ollama noch einmal nachinstalliert). In den Einstellungen wieder einschaltbar
-  if (config.ollamaOffChecked !== 2) { config.ollamaOffChecked = 2; try { if (process.platform === "win32" && strata.findDir()) config.ollamaOff = true; } catch {} saveConfig(); }
-  if (config.ollamaOff) stopOllama();
-  // Lokale KI vorbereiten und alle 20 s nachsehen, ob Ollama inzwischen da ist (z. B. selbst installiert)
-  const slim = Object.keys(SLIM).length > 0; // 0.61.0: ohne KI keine Stimme laden und kein Dateiverzeichnis
-  ensureLocalAI();
-  if (!slim) ensurePiper();
-  setInterval(() => { if (["missing", "error", "check"].includes(localState.phase)) ensureLocalAI(); }, 20000);
-  // Dateiverzeichnis aller Laufwerke im Hintergrund bauen, danach alle 12 Stunden erneuern
-  const reindex = () => files.build({ onDone: (n, e) => { if (n > 0) console.log("Dateiverzeichnis: " + n + " Einträge"); if (e) logError(e); } });
-  if (!slim) { setTimeout(reindex, 8000); setInterval(reindex, 3600e3); }
   linkClaudeDesktop(); // Argus als Werkzeug in der Claude-Desktop-App bleibt, auch ohne eigene KI
   startMarket();
 }).catch((e) => {
@@ -2215,226 +1368,7 @@ const weatherService = require("./weather-service.cjs").create({
 });
 const wx = weatherService.state;
 const pollWeather = () => weatherService.poll();
-function weatherSummary() {
-  const c = wx.data?.cur; if (!c || !wx.loc) return "";
-  const d = wx.data.days?.[0], n = wx.data.days?.[1];
-  return `\n\nWetter am aktuellen Standort ${wx.loc.city || "(unbekannter Ort)"}${wx.loc.country ? ", " + wx.loc.country : ""} (Open-Meteo, ${wx.error ? "VERALTET, " : ""}${new Date(wx.ts).toLocaleString("de-DE")}): ${c.temp} °C, gefühlt ${c.feels} °C, Wettercode ${c.code}, Wind ${c.wind} km/h, Luftfeuchte ${c.hum} %` +
-    (d ? `. Heute ${d.min} bis ${d.max} °C, Regenrisiko ${d.rain} %` : "") + (n ? `. Morgen ${n.min} bis ${n.max} °C, Regenrisiko ${n.rain} %, Code ${n.code}` : "") +
-    wx.places.filter((x) => x.data?.cur).map((x) => { const c2 = x.data.cur, d2 = x.data.days?.[0]; return `. In ${x.name}: ${c2.temp} °C, Code ${c2.code}` + (d2 ? `, heute ${d2.min} bis ${d2.max} °C, Regenrisiko ${d2.rain} %` : ""); }).join("") +
-    ". (WMO-Codes: 0 klar, 1-3 bewölkt, 45/48 Nebel, 51-67 Regen, 71-77 Schnee, 80-82 Schauer, 95-99 Gewitter)";
-}
 
-// ---------- Mining: eigener OCEAN-Pool und Bitcoin-Netz ----------
-// Mehrere Wallets (eine pro Zeile, optional „Name = Adresse“), pool = erste, für Kurzfassungen
-const mine = { pools: [], pool: null, net: null, st: {} };
-const shortAddr = (a) => a.slice(0, 6) + "…" + a.slice(-4);
-function wallets() {
-  const out = [];
-  for (const line of String(config.mineAddr || "").split(/[\n,;]+/)) {
-    // „Farm A: bc1…“, „Farm A = bc1…“, „Farm A bc1…“ oder nur die Adresse: die Adresse ist das gültige Wort, der Rest der Name
-    const words = line.trim().split(/[\s=:]+/).filter(Boolean), addr = words.find((x) => mining.validAddr(x));
-    if (!addr || out.some((w) => w.addr === addr)) continue;
-    const label = line.replace(addr, "").replace(/[=:]/g, " ").trim().replace(/\s+/g, " ");
-    out.push({ addr, label: label.slice(0, 24) || shortAddr(addr) });
-  }
-  return out.slice(0, 5);
-}
-const fmtHash = (h) => { if (h == null) return "–"; const u = ["H/s", "kH/s", "MH/s", "GH/s", "TH/s", "PH/s", "EH/s"]; let i = 0; while (h >= 1000 && i < u.length - 1) { h /= 1000; i++; } return h.toFixed(h >= 100 ? 0 : h >= 10 ? 1 : 2) + " " + u[i]; };
-const pushMine = () => sendUI("mining", mine);
-async function pollPool() {
-  const ws = config.mineOn === false || config.miningOn === false ? [] : wallets();
-  if (!ws.length) { if (mine.pools.length) { mine.pools = []; mine.pool = null; pushMine(); } return; }
-  const before = mine.pools;
-  mine.pools = await Promise.all(ws.map(async (w) => {
-    const prev = before.find((x) => x.addr === w.addr);
-    try {
-      const p = await mining.pool(w.addr); p.addr = w.addr; p.label = w.label;
-      if (p.error && prev) return { ...prev, label: w.label, error: p.error };
-      if (p.sample) { try { fs.writeFileSync(path.join(app.getPath("userData"), "ocean-worker-beispiel.json"), p.sample); } catch {} delete p.sample; }
-      mineAlarm(prev, p, ws.length > 1 ? w.label + ": " : "");
-      if (p.workers?.length) report.record((w.label || "OCEAN") + " · OCEAN", p.workers);
-      recordMine(p, ws.length > 1 ? w.label + ": " : "");
-      return p;
-    } catch (e) { logError(e); return prev || { addr: w.addr, label: w.label, ts: Date.now(), error: "OCEAN nicht erreichbar" }; }
-  }));
-  mine.pool = mine.pools[0]; pushMine();
-}
-async function pollNet() {
-  if (config.mineOn === false || config.miningOn === false) return;
-  try { const n = await mining.network(); mine.net = n.error && mine.net ? { ...mine.net, error: n.error } : n; pushMine(); } catch (e) { logError(e); }
-}
-// ---------- Foreman: Farm je Miner, mehrere Konten (je Client-ID ein Schlüssel) ----------
-let farmSt = null, farmPrev = {}, farmSampled = false, farmGen = 0;
-const fmAccts = () => (config.foremanAccounts || []).filter((a) => a && a.client);
-function cleanAccts(list) {
-  return (Array.isArray(list) ? list : []).slice(0, 8).map((a, i) => ({ name: String(a?.name || "").trim().slice(0, 30) || `Farm ${i + 1}`, client: String(a?.client || "").replace(/\D/g, "").slice(0, 12), key: String(a?.key || "").trim().slice(0, 200) })).filter((a) => a.client);
-}
-// Konten speichern: leerer Schlüssel = bisherigen Schlüssel dieser Client-ID behalten
-ipcMain.handle("foreman-accounts", (_e, list) => {
-  const keys = new Map(fmAccts().map((a) => [a.client, a.key]));
-  config.foremanAccounts = cleanAccts((Array.isArray(list) ? list : []).map((a) => ({ ...a, key: String(a?.key || "").trim() || keys.get(String(a?.client || "").replace(/\D/g, "")) || "" })));
-  config.foremanClient = ""; config.foremanKey = ""; saveConfig();
-  farmSt = null; farmPrev = {}; for (const k in farmConf) delete farmConf[k]; pollFarm();
-  return config.foremanAccounts.map((a) => ({ name: a.name, client: a.client, hasKey: !!a.key }));
-});
-// „Verbindung testen“ in den Einstellungen: leerer Schlüssel = gespeicherten dieser Client-ID nehmen
-ipcMain.handle("foreman-test", async (_e, a) => {
-  const client = String(a?.client || "").replace(/\D/g, ""), key = String(a?.key || "").trim() || fmAccts().find((x) => x.client === client)?.key || "";
-  if (!client) return { ok: false, text: "Client-ID fehlt." };
-  if (!key) return { ok: false, text: "Schlüssel fehlt." };
-  const f = await foreman.farm(client, key, true);
-  if (f.error) return { ok: false, text: f.error };
-  const sites = splitSites({ client, name: "" }, f), on = (l) => l.filter((m) => m.on === true).length;
-  const txt = sites.length > 1 ? sites.map((x) => `${x.pxName}: ${x.pxOff ? `Pickaxe offline (${x.miners.length} Miner)` : `${on(x.miners)} / ${x.miners.length} online`}`).join(" · ") : `${f.miners.length} Miner, ${on(f.miners)} online`;
-  return { ok: true, text: `Verbunden. ${txt}` + (f.note ? ". Hashrate fehlt in der Antwort." : "") };
-});
-// Ein Foreman-Konto kann mehrere Pickaxes (Standorte) haben, z. B. VR und CH: die Miner tragen die Pickaxe-Nummer,
-// daraus werden eigene Anlagen, einzeln benennbar und ausblendbar (config.foremanPx). Pickaxe ohne einen Miner online = Pickaxe offline.
-const pxAlarm = {};
-// Häufigster Buchstaben-Anfang der Miner-Namen (z. B. „ABC“ in Farm A, „XYZ“ in Farm B), wenn er für die meisten gilt
-function minerPrefix(ms) {
-  const c = {}; for (const m of ms) { const p = (/^[A-Za-z]{2,}/.exec(String(m.name || "")) || [""])[0].toUpperCase(); if (p) c[p] = (c[p] || 0) + 1; }
-  const best = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return best && best[1] >= ms.length * 0.6 ? best[0] : "";
-}
-// Mehrere Pickaxes in einem Konto: „auto“ fasst sie zu einem Standort zusammen, wenn die Miner überall gleich benannt sind
-// (Farm A: drei Pickaxes, alle ABC…), sonst getrennt (Farm B: zwei Standorte). In den Einstellungen umstellbar (foremanPx["client:*"].mode)
-function splitSites(acc, f) {
-  let groups = new Map(); for (const m of f.miners || []) { const k = m.px || ""; (groups.get(k) || groups.set(k, []).get(k)).push(m); }
-  const pxCount = groups.size, mode = config.foremanPx?.[`${acc.client}:*`]?.mode || "auto";
-  let merge = mode === "merge";
-  if (mode === "auto" && groups.size > 1) { const ps = [...groups.values()].map(minerPrefix); merge = ps.every((p) => p && p === ps[0]); }
-  if (merge && groups.size > 1) {
-    const pxs = [...groups.keys()], all = [...groups.values()].flat(), allOff = pxs.every((px) => f.pickaxes?.[px]?.on === false);
-    return [{ ...f, key: acc.client, client: acc.client, px: "", pxName: "", name: acc.name, miners: all, hidden: false, pxOff: allOff || (all.length >= 3 && !all.some((m) => m.on === true) && !f.error), pxVer: "", pxCount, pxMode: mode, merged: true }];
-  }
-  const multi = groups.size > 1, order = [...groups.keys()].sort((a, b) => Number(a) - Number(b)); // Nummerierung stabil nach Pickaxe-Nummer
-  const pfx = new Map([...groups].map(([k, ms]) => [k, minerPrefix(ms)])), uniq = (k) => { const p = pfx.get(k); return p && [...pfx.values()].filter((x) => x === p).length === 1 ? p : ""; };
-  return [...(groups.size ? groups : new Map([["", []]]))].sort((a, b) => b[1].length - a[1].length).map(([px, ms]) => {
-    const key = multi ? `${acc.client}:${px}` : acc.client, pc = config.foremanPx?.[`${acc.client}:${px}`] || {}, info = f.pickaxes?.[px] || {};
-    const pxName = (pc.name || info.name || (multi ? uniq(px) : "") || (px ? `Standort ${order.indexOf(px) + 1}` : "")).slice(0, 30); // ohne Namen: Anfang der Miner-Namen (ABC …) oder durchnummeriert, umbenennen in den Einstellungen
-    const pxOff = info.on === false || (ms.length >= 3 && !ms.some((m) => m.on === true) && !f.error);
-    return { ...f, key, client: acc.client, px, pxName, name: multi ? `${acc.name} · ${pxName}` : acc.name, miners: ms, hidden: !!(multi && pc.hidden), pxOff, pxVer: info.version || "", pxCount, pxMode: mode };
-  });
-}
-async function pollFarm() {
-  const list = fmAccts(), gen = ++farmGen; // nur die jüngste Abfrage zählt (Einstellungen können währenddessen geändert werden)
-  if (!config.foremanOn || config.miningOn === false || !list.length) { if (farmSt) { farmSt = null; sendUI("farm", null); } return; }
-  try {
-    const old = farmSt?.accounts || [];
-    const per = await Promise.all(list.map(async (acc) => {
-      if (!acc.key) return [{ name: acc.name, key: acc.client, client: acc.client, error: "Kein API-Schlüssel eingetragen." }];
-      const f = await foreman.farm(acc.client, acc.key);
-      if (f.sample) { if (!farmSampled) { farmSampled = true; try { fs.writeFileSync(path.join(app.getPath("userData"), "foreman-beispiel.json"), f.sample); } catch {} } delete f.sample; }
-      const was = old.filter((a) => a.client === acc.client && a.miners);
-      if (f.error && was.length) return was.map((a) => ({ ...a, error: f.error }));
-      if (f.error) return [{ name: acc.name, key: acc.client, client: acc.client, error: f.error }];
-      const sites = splitSites(acc, f);
-      for (const st of sites) { if (st.miners) fmdash.apply(st.miners); fmdash.tag(st); }
-      for (const st of sites) {
-        if (st.hidden) continue;
-        const lbl = list.length > 1 || sites.length > 1 ? st.name : "";
-        // Pickaxe weg: eine Meldung statt tausender Miner-Ausfälle; Miner-Wächter erst wieder, wenn sie zurück ist
-        const pa = (pxAlarm[st.key] ||= { off: st.pxOff, first: true });
-        if (st.pxOff !== pa.off && !pa.first) { const t = st.pxOff ? `Pickaxe ${st.pxName || ""} offline, ${st.miners.length} Miner ohne Verbindung` : `Pickaxe ${st.pxName || ""} wieder verbunden`; farmEvent((lbl ? lbl + ": " : "") + t, st.pxOff); notify("farm", "Argus · Farm", (lbl ? lbl + ": " : "") + t); }
-        pa.off = st.pxOff; pa.first = false;
-        if (st.pxOff) delete farmConf[st.key]; else farmAlarm(null, st, lbl, st.key);
-        st.hist = recordFarm(st.key, st.miners);
-        report.record(st.name || acc.name, st.miners, !!st.pxOff);
-      }
-      return sites;
-    }));
-    if (gen !== farmGen) return;
-    const accounts = per.flat(), all = accounts.filter((a) => !a.hidden && !a.pxOff).flatMap((a) => a.miners || []);
-    farmSt = { ts: Date.now(), accounts, events: farmEvents(), eventsAll: farmEvents(30), hist: accounts.filter((a) => !a.hidden).length > 1 && all.length ? recordFarm("_gesamt", all) : null };
-    sendUI("farm", farmSt);
-  } catch (e) { logError(e); }
-}
-// Ereignisse von Foreman (Datei farm-ereignisse.json): Ausfälle, Rückkehr, Pickaxe weg/da, Hitze; die letzten 5 stehen im Farm-Block
-let fev = null, fevSave = null;
-function farmEvent(t, bad, names) {
-  if (!fev) farmEvents();
-  const now = Date.now(); fev.push([now, String(t).slice(0, 160), bad ? 1 : 0, ...(names?.length ? [names.slice(0, 20).map(String)] : [])]); // Miner-Namen: Klick öffnet sie in Foreman fev = fev.filter((x) => now - x[0] <= 7 * 864e5).slice(-30);
-  clearTimeout(fevSave); fevSave = setTimeout(() => { try { fs.writeFileSync(path.join(app.getPath("userData"), "farm-ereignisse.json"), JSON.stringify(fev)); } catch (e) { logError(e); } }, 3000);
-}
-function farmEvents(n = 5) {
-  if (!fev) { try { fev = JSON.parse(fs.readFileSync(path.join(app.getPath("userData"), "farm-ereignisse.json"), "utf8")); if (!Array.isArray(fev)) fev = []; } catch { fev = []; } }
-  return fev.slice(-n).reverse();
-}
-// Wächter: Miner geht offline oder wird heiß (ab 90 °C), Entwarnung bei Rückkehr
-// Bestätigter Zustand je Miner: erst wenn er zwei Abfragen hintereinander gleich ist, gilt er (gegen Fehlalarm bei kurzen Aussetzern).
-// Je Anlage höchstens eine Meldung pro Art und Abfrage, bei vielen Minern als Sammelmeldung.
-const farmConf = {};
-function farmAlarm(_prev, f, acc = "", client = "") {
-  if (!f.miners) return;
-  const st = (farmConf[client] ||= { first: true, m: new Map() }), off = [], back = [], hot = [];
-  for (const m of f.miners) {
-    const k = String(m.id ?? m.name), c = st.m.get(k) || { on: m.on, pend: null, n: 0, hot: m.temp >= 90 };
-    if (m.on != null && m.on !== c.on) { if (c.pend === m.on) c.n++; else { c.pend = m.on; c.n = 1; } if (c.n >= 2) { if (!st.first && c.on != null) (m.on ? back : off).push(m.name); c.on = m.on; c.pend = null; c.n = 0; } }
-    else { c.pend = null; c.n = 0; }
-    const h = m.temp >= 90; if (h && !c.hot && !st.first) hot.push(`${m.name} ${Math.round(m.temp)} °C`); c.hot = h;
-    st.m.set(k, c);
-  }
-  st.first = false;
-  const say = (t, bad = true, names) => { farmEvent((acc ? acc + ": " : "") + t, bad, names); notify("farm", "Argus · Farm" + (acc ? " " + acc : ""), (acc ? acc + ": " : "") + t); };
-  const names = (l) => l.length > 5 ? `${l.slice(0, 5).join(", ")} und ${l.length - 5} weitere` : l.join(", ");
-  if (off.length) say(off.length === 1 ? `Miner offline: ${off[0]}` : `${off.length} Miner offline: ${names(off)}`, true, off);
-  if (back.length) say(back.length === 1 ? `Wieder online: ${back[0]}` : `${back.length} Miner wieder online: ${names(back)}`, false, back);
-  if (hot.length) say(`Miner heiß: ${names(hot)}`, true, hot.map((h) => h.replace(/ \d+ °C$/, "")));
-}
-// Farm-Verlauf (Datei farm-verlauf.json): je Anlage alle 5 Minuten Hashrate (SHA-256) und Miner online, 24 h
-let fhist = null, fhSave = null;
-function recordFarm(key, ms) {
-  if (!fhist) { try { fhist = JSON.parse(fs.readFileSync(path.join(app.getPath("userData"), "farm-verlauf.json"), "utf8")); } catch { fhist = {}; } }
-  const now = Date.now(), a = (fhist[key] ||= []);
-  if (ms && (!a.length || now - a[a.length - 1][0] >= 295e3)) a.push([now, Math.round(ms.reduce((x, m) => x + (m.on !== false && m.algo !== "scrypt" && m.hr ? m.hr : 0), 0) / 1e9), ms.filter((m) => m.on === true).length, ms.length]);
-  fhist[key] = a.filter((x) => now - x[0] <= 24 * 36e5);
-  clearTimeout(fhSave); fhSave = setTimeout(() => { try { fs.writeFileSync(path.join(app.getPath("userData"), "farm-verlauf.json"), JSON.stringify(fhist)); } catch (e) { logError(e); } }, 5000);
-  return fhist[key].map((x) => [x[1] * 1e9, x[2], x[3], x[0]]); // Hashrate, online, gesamt, Zeitpunkt
-}
-// Verlauf je Wallet (Datei mining-verlauf.json): Hashrate alle 5 Minuten für 24 h, Ertrag aus dem Anstieg von „unbezahlt“,
-// fällt „unbezahlt“ deutlich, hat OCEAN ausgezahlt
-let mhist = null, mhSave = null;
-const mhFile = () => path.join(app.getPath("userData"), "mining-verlauf.json");
-function recordMine(p, pre = "") {
-  if (!mhist) { try { mhist = JSON.parse(fs.readFileSync(mhFile(), "utf8")); } catch { mhist = {}; } }
-  const now = Date.now(), a = (mhist[p.addr] ||= { pts: [], earn: [], unpaid: null, since: now });
-  const v = p.hr?.m10 ?? p.hr?.m1;
-  if (v != null && (!a.pts.length || now - a.pts[a.pts.length - 1][0] >= 295e3)) a.pts.push([now, v]);
-  a.pts = a.pts.filter((x) => now - x[0] <= 24 * 36e5);
-  if (p.unpaid != null) {
-    const u = Math.round(p.unpaid * 1e8);
-    if (a.unpaid != null && u > a.unpaid) a.earn.push([now, u - a.unpaid]);
-    else if (a.unpaid != null && u < a.unpaid - 1000) {
-      const t = `${pre}OCEAN hat ausgezahlt: rund ${(a.unpaid - u).toLocaleString("de-DE")} sats`;
-      notify("payout", "Argus · Mining", t);
-    }
-    a.unpaid = u;
-  }
-  a.earn = a.earn.filter((x) => now - x[0] <= 7 * 864e5);
-  p.hist = a.pts.map((x) => x[1]); p.day = a.earn.filter((x) => now - x[0] <= 864e5).reduce((s2, x) => s2 + x[1], 0); p.dayH = Math.min(24, (now - a.since) / 36e5);
-  clearTimeout(mhSave); mhSave = setTimeout(() => { try { fs.writeFileSync(mhFile(), JSON.stringify(mhist)); } catch (e) { logError(e); } }, 5000);
-}
-// Wächter: Worker fällt aus oder Hashrate bricht ein (10-Minuten-Wert unter 60 % vom 3-Stunden-Schnitt, zweimal hintereinander)
-// Benachrichtigungen an einer Stelle: Art an/aus (Einstellungen → Benachrichtigungen), Hinweis im Panel und/oder Windows-Meldung
-const NOTIFY_KEY = { report: "reportNotify", farm: "fmNotify", ocean: "oceanNotify", payout: "payoutNotify" };
-function notify(kind, title, body, silent) {
-  if (config[NOTIFY_KEY[kind]] === false) return;
-  if (config.notifyPanel !== false) sendUI("notice", body);
-  try { if (config.notifyWin !== false && Notification.isSupported()) new Notification({ title, body, silent: silent ?? config.notifySound === false }).show(); } catch {}
-}
-function mineAlarm(prev, p, pre = "") {
-  const st = mine.st[p.addr] ||= { low: 0, alarm: "" };
-  const say = (t0) => notify("ocean", "Argus · Mining", pre + t0);
-  const offNow = (p.workers || []).filter((w) => w.on === false).map((w) => w.name), onBefore = new Set((prev?.workers || []).filter((w) => w.on === true).map((w) => w.name));
-  const dropped = offNow.filter((n) => onBefore.has(n));
-  if (dropped.length) say(`Worker offline: ${dropped.join(", ")}`);
-  const back = (p.workers || []).filter((w) => w.on === true && prev?.workers?.some((x) => x.name === w.name && x.on === false)).map((w) => w.name);
-  if (back.length) say(`Wieder online: ${back.join(", ")}`);
-  const ref = p.hr?.h3, cur = p.hr?.m10;
-  st.low = ref > 0 && cur != null && cur < ref * 0.6 ? st.low + 1 : 0;
-  if (st.low === 2 && st.alarm !== "low") { st.alarm = "low"; say(`Hashrate eingebrochen: ${fmtHash(cur)} statt ${fmtHash(ref)} im 3-Stunden-Schnitt`); }
-  else if (st.low === 0 && st.alarm === "low" && ref > 0 && cur >= ref * 0.85) { st.alarm = ""; say(`Hashrate wieder normal: ${fmtHash(cur)}`); }
-}
 async function pollFeeds() {
   const cats = ["tech", "krypto"].filter((c) => config.newsCats[c] !== false);
   if (!config.newsOn || !cats.length) return;
@@ -2548,11 +1482,9 @@ function diagStatus() {
   const age = (f) => { try { return Math.round((Date.now() - fs.statSync(f).mtimeMs) / 1000) + " s alt"; } catch { return "fehlt"; } };
   return {
     einrichtungFertig: !!config.setupDone, sprache: config.lang, autostart: !!config.autostart, seiten: t(() => (config.pages || []).length),
-    ki: t(() => ({ anbieter: config.backend || "keiner", weitereKi: config.aiProv, weitereKiSchluessel: !!config.aiKey, claudeApiSchluessel: !!config.anthropicApiKey, claudeCodeGefunden: !!findClaudeCode(), strata: strata.snapshot()?.state, strataText: strata.snapshot()?.text, spracherkennung: voiceState?.text })),
     sensoren: t(() => ({ an: config.sensors !== false, datei: age(sensorOut()), fehlendeDateien: sensorFilesMissing(), cpuTemp: watch?.data?.temp != null, gpuTemp: watch?.data?.gpuTemp != null, gpu: watch?.data?.gpuName || "", luefter: (watch?.data?.fans || []).length, zustand: watch?.data?.health, letzteMessung: watch?.data?.ts ? new Date(watch.data.ts).toISOString() : null })),
     discord: t(() => ({ an: !!config.discordOn, botToken: !!config.dcBotToken, botStatus: dcbot.snapshot()?.status, server: (dcbot.snapshot()?.guilds || []).length })),
     steam: t(() => ({ an: !!config.steamOn, schluessel: !!config.steamKey, steamId: !!config.steamId })),
-    mining: t(() => ({ an: !!config.mineOn, wallets: String(config.mineAddr || "").split(/\n/).filter((x) => x.trim()).length, foreman: !!config.foremanOn, foremanKonten: (config.foremanAccounts || []).length, foremanDashboard: !!config.fmDashOn, portal: !!config.portalOn, portalAdresse: !!config.portalUrl, farm: farmSt ? "Daten da" : "keine Daten", pool: mine?.pool ? "Daten da" : "keine Daten" })),
     smartHome: t(() => ({ an: !!config.iobOn, adresse: !!config.iobUrl })),
     wetter: t(() => ({ an: config.weatherOn !== false, orte: (config.wxPlaces || []).length })),
     youtube: t(() => ({ filter: ytFilterState, filterAn: config.ytFilterOn !== false, hardwareDekodierung: config.ytHwDecode !== false, offen: config.ytOpen, gesperrteVideos: (config.ytBad || []).length, ansichtAktiv: !!ytView })),
@@ -3046,20 +1978,6 @@ function startMarket() {
   powerMonitor.on("shutdown", () => { diag.note("ende", "Windows fährt herunter"); crash.clean(); }); // Windows fährt herunter: kein Absturz
   powerMonitor.on("suspend", () => diag.note("strom", "Standby")); powerMonitor.on("resume", () => diag.note("strom", "aufgewacht"));
   powerMonitor.on("resume", () => { setTimeout(() => weatherService.refresh(), 10e3); }); // nach Standby evtl. woanders
-  setTimeout(pollFarm, 3000); setInterval(pollFarm, 60e3);
-  // Miner-Report vom Vortag: ab der eingestellten Stunde einmal am Tag als Fenster (reportOn, reportHour)
-  report.init(app.getPath("userData"), () => config.reportKeep);
-  const reportTick = () => {
-    if (config.reportOn === false || config.miningOn === false || new Date().getHours() < (config.reportHour ?? 8)) return;
-    const k = report.yesterday(); if (config.reportShown === k) return;
-    const r = report.build(k); if (!r?.farms.length) return;
-    config.reportShown = k; saveConfig(); sendUI("daily-report", r);
-    const bad = r.farms.filter((f) => f.median != null && f.median < f.total);
-    const kwh = farmKwh(k), ups = r.farms.map((f) => f.uptime).filter((u) => u != null), upAvg = ups.length ? ups.reduce((a, b) => a + b, 0) / ups.length : null;
-    notify("report", "Argus · Miner-Report " + k.split("-").reverse().join("."), (upAvg != null ? `Uptime ${(upAvg * 100).toFixed(1).replace(".", ",")} %` : "") + (kwh != null ? ` · ${kwh >= 1000 ? (kwh / 1000).toFixed(2).replace(".", ",") + " MWh" : Math.round(kwh).toLocaleString("de-DE") + " kWh"}` : "") + " · " + (bad.length ? bad.map((f) => `${f.name}: typisch ${f.median} / ${f.total} online`).join(" · ") : "Alle Anlagen liefen voll."));
-  };
-  setTimeout(reportTick, 20e3); setInterval(reportTick, 10 * 60e3);
-  setTimeout(pollPool, 2500); setTimeout(pollNet, 3500); setInterval(pollPool, 60e3); setInterval(pollNet, 180e3);
   setInterval(pollPrice, 3 * 60e3); setTimeout(pollHist, 6000); setInterval(pollHist, 5 * 60e3); setInterval(pollAlerts, 5 * 60e3); setInterval(pollFeeds, 10 * 60e3);
   if (config.newsOn) openNews();
 }
@@ -3292,7 +2210,7 @@ app.on("will-quit", () => globalShortcut.unregisterAll());
 let quitting = false; // beim Beenden geschlossenes YouTube nicht als „zu“ merken, damit es beim nächsten Start wiederkommt
 app.on("before-quit", () => { quitting = true; diag.note("ende", "regulär beendet"); config.ytLoading = null; try { writeConfigNow(); } catch {} // letzte YouTube-Stelle u. a. sichern
   discordSocial?.close();
-  if (strata.ownProcess()) strata.stop(); watch?.stop(); stopAnim(); clearInterval(moveTimer); });
+  watch?.stop(); stopAnim(); clearInterval(moveTimer); });
 app.on("window-all-closed", () => app.quit());
 
 // Speicher-Protokoll: alle 5 Minuten eine Zeile je Prozess (Fenster, MB), damit ein schleichender Zuwachs einem Fenster zugeordnet werden kann.

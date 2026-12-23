@@ -1,20 +1,7 @@
 const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
-let nextId = 1;
-const pending = new Map();
-ipcRenderer.on("ask-delta", (_e, { id, text }) => pending.get(id)?.onText(text));
-ipcRenderer.on("ask-done", (_e, { id, text }) => { pending.get(id)?.resolve(text); pending.delete(id); });
-ipcRenderer.on("ask-error", (_e, { id, code, message }) => { pending.get(id)?.reject({ code, message }); pending.delete(id); });
 
 contextBridge.exposeInMainWorld("argus", {
-  ask(messages, onText) {
-    const id = nextId++;
-    return new Promise((resolve, reject) => {
-      pending.set(id, { resolve, reject, onText });
-      ipcRenderer.send("ask", { id, messages });
-    });
-  },
-  backendInfo: () => ipcRenderer.invoke("backend-info"),
   getConfig: () => ipcRenderer.invoke("get-config"),
   discordSocialState: () => ipcRenderer.invoke("discord-social-state"),
   discordSocialConnect: () => ipcRenderer.invoke("discord-social-connect"),
@@ -32,7 +19,6 @@ contextBridge.exposeInMainWorld("argus", {
   setSize: (px) => ipcRenderer.send("set-size", px),
   onLayout: (fn) => ipcRenderer.on("layout", (_e, l) => fn(l)),
   onCursor: (fn) => ipcRenderer.on("cursor", (_e, c) => fn(c)),
-  setupLocal: () => ipcRenderer.send("setup-local"),
   setScale: (key, v) => ipcRenderer.send("set-scale", key, v),
   action: (text) => ipcRenderer.invoke("action", text),
   focusApp: (key) => ipcRenderer.invoke("focus-app", key),
@@ -40,35 +26,17 @@ contextBridge.exposeInMainWorld("argus", {
   setConfig: (patch) => ipcRenderer.invoke("set-config", patch),
   saveNotesNow: (snapshot) => ipcRenderer.sendSync("notes-flush", snapshot),
   quit: () => ipcRenderer.send("quit"),
-  tts: (text, id) => ipcRenderer.invoke("tts", text, id),
-  ttsState: () => ipcRenderer.invoke("tts-state"),
-  voiceServerVoices: () => ipcRenderer.invoke("voice-server-voices"),
-  voiceList: () => ipcRenderer.invoke("voice-list"),
-  voiceInstall: (id) => ipcRenderer.invoke("voice-install", id),
-  voiceRemove: (id) => ipcRenderer.invoke("voice-remove", id),
-  voiceUse: (id) => ipcRenderer.invoke("voice-use", id),
   onVoiceProgress: (cb) => ipcRenderer.on("voice-progress", (_e, m) => cb(m)),
   onTtsReady: (fn) => ipcRenderer.on("tts-ready", (_e, ok) => fn(ok)),
   setPanelSize: (w, h) => ipcRenderer.send("set-panel-size", w, h),
-  aiStatus: () => ipcRenderer.invoke("ai-status"),
   onDiscordSelf: (cb) => ipcRenderer.on("discord-self", (_e, m) => cb(m)),
-  onAiStatus: (cb) => ipcRenderer.on("ai-status", (_e, s) => cb(s)),
   onAiWho: (cb) => ipcRenderer.on("ai-who", (_e, s) => cb(s)),
   onSelfStep: (cb) => ipcRenderer.on("self-step", (_e, t) => cb(t)),
   onSelfImprove: (cb) => ipcRenderer.on("self-improve", (_e, r) => cb(r)),
-  selfApply: () => ipcRenderer.invoke("self-apply"),
-  selfDiscard: () => ipcRenderer.invoke("self-discard"),
-  selfOffer: () => ipcRenderer.invoke("self-offer"),
-  openChangelog: () => ipcRenderer.send("open-changelog"),
   openMemory: () => ipcRenderer.send("open-memory"),
   attention: (on) => ipcRenderer.send("attention", on),
   openDonate: () => ipcRenderer.send("open-donate"),
-  energyGet: () => ipcRenderer.invoke("energy-get"),
-  briefBuild: () => ipcRenderer.invoke("brief-build"),
   onBrief: (cb) => ipcRenderer.on("brief", (_e, b) => cb(b)),
-  tradeData: () => ipcRenderer.invoke("trade-data"),
-  portalData: () => ipcRenderer.invoke("portal-data"),
-  portalLogin: () => ipcRenderer.invoke("portal-login"),
   gameInfo: (n, id) => ipcRenderer.invoke("game-info", n, id),
   openUrl: (u) => ipcRenderer.send("open-url", u),
   openYoutube: (q) => ipcRenderer.send("open-youtube", q),
@@ -91,10 +59,6 @@ contextBridge.exposeInMainWorld("argus", {
   onTwTitle: (cb) => ipcRenderer.on("tw-title", (_e, t) => cb(t)),
   openTwitch: (q) => ipcRenderer.send("open-twitch", q),
   openShare: () => ipcRenderer.send("share-open"),
-  iobTree: () => ipcRenderer.invoke("iob-tree"), iobGroup: (k) => ipcRenderer.invoke("iob-group", k),
-  iobData: () => ipcRenderer.invoke("iob-data"), iobBrowse: (q) => ipcRenderer.invoke("iob-browse", q), iobSet: (id, v) => ipcRenderer.invoke("iob-set", id, v), onIob: (cb) => ipcRenderer.on("iob", (_e, d) => cb(d)),
-  fmDashData: () => ipcRenderer.invoke("fmdash-data"),
-  fmDashLogin: () => ipcRenderer.invoke("fmdash-login"),
   onGpuReset: (cb) => ipcRenderer.on("gpu-reset", () => cb()),
   onVideoWin: (cb) => ipcRenderer.on("video-win", (_e, v) => cb(!!v)),
   onVoiceLive: (cb) => ipcRenderer.on("voice-live", (_e, v) => cb(v)),
@@ -116,18 +80,12 @@ contextBridge.exposeInMainWorld("argus", {
   onMarket: (cb) => ipcRenderer.on("market", (_e, m) => cb(m)),
   onMining: (cb) => ipcRenderer.on("mining", (_e, m) => cb(m)),
   onFarm: (cb) => ipcRenderer.on("farm", (_e, m) => cb(m)),
-  foremanAccounts: (list) => ipcRenderer.invoke("foreman-accounts", list),
-  foremanTest: (a) => ipcRenderer.invoke("foreman-test", a),
   onWeather: (cb) => ipcRenderer.on("weather", (_e, m) => cb(m)),
   onStrata: (cb) => ipcRenderer.on("strata", (_e, m) => cb(m)),
-  strataToggle: () => ipcRenderer.invoke("strata-toggle"),
   settingsExport: () => ipcRenderer.invoke("settings-export"),
   settingsImport: () => ipcRenderer.invoke("settings-import"),
   onNotice: (cb) => ipcRenderer.on("notice", (_e, t) => cb(t)),
   onAiLog: (cb) => ipcRenderer.on("ai-log", (_e, t) => cb(t)),
-  aiHist: () => ipcRenderer.invoke("ai-hist"),
-  reportGet: (k) => ipcRenderer.invoke("report-get", k),
-  reportDays: () => ipcRenderer.invoke("report-days"),
   onDailyReport: (cb) => ipcRenderer.on("daily-report", (_e, r) => cb(r)),
   panelResizeStart: (k) => ipcRenderer.send("panel-resize-start", k),
   panelResizeEnd: () => ipcRenderer.send("panel-resize-end"),
@@ -135,9 +93,7 @@ contextBridge.exposeInMainWorld("argus", {
   moveStart: () => ipcRenderer.send("move-start"),
   moveEnd: () => ipcRenderer.send("move-end"),
   clickThrough: (on) => ipcRenderer.send("click-through", on),
-  localAI: () => ipcRenderer.invoke("local-ai"),
   pcInfo: () => ipcRenderer.invoke("pc-info"),
-  pickFolder: () => ipcRenderer.invoke("pick-folder"),
   uiError: (msg, stack) => ipcRenderer.send("ui-error", msg, stack),
   crashGet: (manual) => ipcRenderer.invoke("crash-get", manual),
   diagSave: () => ipcRenderer.invoke("diag-save"),
@@ -147,5 +103,4 @@ contextBridge.exposeInMainWorld("argus", {
   crashList: () => ipcRenderer.invoke("crash-list"),
   crashView: (id) => ipcRenderer.invoke("crash-view", id),
   crashDel: (id) => ipcRenderer.invoke("crash-del", id),
-  onLocalAI: (fn) => ipcRenderer.on("local-ai", (_e, s) => fn(s)),
 });
