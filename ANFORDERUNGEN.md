@@ -83,3 +83,9 @@ Dokumentversion: 1.4 · gilt ab Argus 0.58.24
 ## 0.61.1 – Feinschliff
 - **R-UI-1 (neu)** Einstellungen füllen das Argus-Fenster (Rand ≤ 8 px), Abschnitte als ganze Karten in Spalten (.set-sec). Test: tests/ui.test.js, tests/settings.test.js.
 - **R-MENU-SLIM-1** Rechtsklick- und Tray-Menüs zeigen in der schlanken Version nur Kernpunkte (SLIM_ON in main.js). Das volle Menü prüft tests/menus.test.js (SLIM_ON false).
+
+## 0.63.0 – Wirklich schlank
+- **R-SLIM-3** KI, Stimme, Spracherkennung, Mining/Foreman, Portal, Trading, ioBroker, Briefing, Report und Selbstverbesserung sind samt Modulen, Paketen und IPC-Kanälen entfernt. Test: tests/unit.test.js (R-PACK-1), tests/ui.test.js (R-QUAL-1/2).
+- **R-MCP-1 (neu)** Der Konnektor „argus“ bietet nur Gedächtnis und Dateien. Test: tests/unit.test.js.
+- **R-ZOOM-1** Fenster kleiner/größer ziehen zoomt die angeordneten Blöcke (Bezug freeLayout._ref), nichts ragt aus dem Panel. Test: tests/zoom-layout.test.js.
+- **R-EYE-1** Startanimation und Wiederherstellen-Knopf zeigen das Auge; es schaut sich um und blinzelt.

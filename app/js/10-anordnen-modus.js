@@ -15,7 +15,7 @@
       const el = $(id); el.classList.toggle("blk", !!freeLayout);
       let r = freeLayout?.[id];
       if (!r && freeLayout && (id === "yt" || id === "tw" || id === "mine" || id === "mOver" || id === "mTick" || id === "mHeat" || id === "mLive" || id === "portal" || id === "iob" || id === "clocks" || id === "wx" || id.startsWith("farm") || id === "notes" || id === "quick" || id === "mirror" || id === "game" || id === "aiLog" || TRADE_IDS.includes(id))) { r = freeLayout[id] = newBlockSpot(id); clearTimeout(nudgeSave); nudgeSave = setTimeout(() => window.argus.setConfig({ panelLayout: freeLayout }), 600); }
-      if (!r) { el.style.left = el.style.top = el.style.width = ""; if (!(id === "sys" && sysBox.h)) el.style.height = ""; continue; }
+      if (!r) { el.style.zoom = ""; el.style.left = el.style.top = el.style.width = ""; if (!(id === "sys" && sysBox.h)) el.style.height = ""; continue; }
       el.style.left = r.x * 100 + "%"; el.style.top = r.y * 100 + "%"; el.style.width = r.w * 100 + "%";
       // Statuszeile und Hinweisleiste: über die ganze Breite gespeichert = nur so breit wie der Inhalt (kleiner ziehen geht trotzdem, dann zählt die gezogene Breite)
       if ((id === "proc" || id === "notice") && r.w >= 0.9) { el.style.width = "fit-content"; el.style.maxWidth = "100%"; el.style.minWidth = "180px"; } else if (id === "proc" || id === "notice") { el.style.maxWidth = ""; el.style.minWidth = ""; }
@@ -36,10 +36,23 @@
   }
   // Kein Teil darf aus dem Panel ragen: was unten oder rechts hinausgeht (kleineres Fenster, alte Anordnung), wird zur Anzeige
   // hineingeschoben. Die gespeicherte Lage bleibt, damit sie im größeren Fenster wieder stimmt
+  // 0.63.0 (Domi 23.12.: „Alles mitskalieren wie Zoom“): Zieht man das Fenster größer oder kleiner, wächst der Inhalt jedes Blocks mit (CSS zoom),
+  // statt abgeschnitten zu werden. Bezug ist die Panelgröße, bei der die Anordnung entstand (freeLayout._ref); Lage und Größe bleiben Anteile.
+  // YouTube und Twitch sind eigene Videoflächen und werden nicht gezoomt.
+  const Z = (el) => parseFloat(el?.style.zoom) || 1;
+  let zoomNow = 1;
+  function applyZoom() {
+    const pw = panelEl.clientWidth, ph = panelEl.clientHeight;
+    if (freeLayout && pw > 200 && ph > 150 && !(freeLayout._ref?.w > 0)) { freeLayout._ref = { w: pw, h: ph }; window.argus.setConfig({ panelLayout: freeLayout }); }
+    const ref = freeLayout?._ref, s = ref && pw && ph ? Math.max(0.45, Math.min(2.5, Math.min(pw / ref.w, ph / ref.h))) : 1;
+    zoomNow = Math.round(s * 1000) / 1000;
+    for (const [id] of BLOCKS) { if (id === "yt" || id === "tw") continue; const el = $(id); el.style.zoom = freeLayout?.[id] && zoomNow !== 1 ? String(zoomNow) : ""; }
+  }
   const FIT_H = ["wx", "clocks", "tMkt"]; // mOver nicht: wer das Fenster größer zieht, soll die Größe behalten
   function fitBlocks() {
     if (!freeLayout || !expanded) return;
     const ph = panelEl.clientHeight, pw = panelEl.clientWidth; if (!ph || !pw) return;
+    applyZoom();
     for (const [id] of BLOCKS) {
       const el = $(id), r = freeLayout[id]; if (!r || el.hidden) continue;
       if (FIT_H.includes(id) && r.h) { // nie viel Leerraum unter dem Inhalt: gespeicherte Höhe auf den Inhalt kürzen (nur anzeigen, gespeichert bleibt sie)
@@ -47,7 +60,7 @@
         const st = r.h * 100 + "%"; el.style.height = "auto"; const ch = el.offsetHeight; el.style.height = st;
         if (ch > 40 && el.offsetHeight > ch + 12) el.style.height = ch + "px";
       }
-      const h = el.offsetHeight, w = el.offsetWidth; if (!h) continue;
+      const h = el.offsetHeight * Z(el), w = el.offsetWidth * Z(el); if (!h) continue;
       el.style.top = Math.max(0, Math.min(r.y, (ph - h) / ph)) * 100 + "%";
       el.style.left = Math.max(0, Math.min(r.x, (pw - w) / pw)) * 100 + "%";
     }
@@ -66,13 +79,13 @@
     const EST = { yt: 240, tw: 240, mine: 200, wx: 300, clocks: 72, farm: 160, farm2: 160, farm3: 160, farm4: 160, notes: 160, quick: 90, mirror: 220, game: 300 }; // Höhe, bevor Daten da sind, ist noch klein: geschätzt
     const w = Math.min(0.96, Math.max(0.28, id === "mine" ? s.w : 380 / pw)), h = (EST[id] || 120) / ph;
     const taken = Object.entries(freeLayout).filter(([k]) => k !== id && $(k) && !$(k).hidden && (!["yt", "tw"].includes(k) || $(k).classList.contains("on")))
-      .map(([k, r]) => ({ x: r.x, y: r.y, w: r.w, h: r.h || Math.max($(k).offsetHeight || 60, EST[k] || 0) / ph }));
+      .map(([k, r]) => ({ x: r.x, y: r.y, w: r.w, h: r.h || Math.max($(k).offsetHeight * Z($(k)) || 60, EST[k] || 0) / ph }));
     const free = (x, y) => taken.every((r) => x + w + 0.008 <= r.x || r.x + r.w + 0.008 <= x || y + h + 0.008 <= r.y || r.y + r.h + 0.008 <= y);
     for (let y = 0.02; y + h <= 0.98; y += 0.02) for (let x = 0.01; x + w <= 0.99; x += 0.02) if (free(x, y)) return { x, y, w, h: 0 };
     // weitere Farm-Fenster: neben das vorige (links, sonst rechts, sonst darunter), statt irgendwo unter andere Fenster
     if (/^farm\d$/.test(id)) { const pv = freeLayout[FARM_IDS[FARM_IDS.indexOf(id) - 1]]; if (pv) { const pw2 = pv.w, ph2 = ($(FARM_IDS[FARM_IDS.indexOf(id) - 1]).offsetHeight || 200) / ph;
       return pv.x - pw2 - 0.01 >= 0 ? { x: pv.x - pw2 - 0.01, y: pv.y, w: pw2, h: 0 } : pv.x + 2 * pw2 + 0.01 <= 1 ? { x: pv.x + pw2 + 0.01, y: pv.y, w: pw2, h: 0 } : { x: pv.x, y: Math.min(0.9, pv.y + ph2 + 0.012), w: pw2, h: 0 }; } }
-    const sh = s.h || ($("sys").offsetHeight || 160) / ph;
+    const sh = s.h || ($("sys").offsetHeight * Z($("sys")) || 160) / ph;
     return { x: s.x, y: Math.min(0.9, s.y + sh + 0.012), w: s.w, h: 0 };
   }
   function placeOverlays() {
@@ -107,11 +120,11 @@
       if (e.button !== 0) return; e.preventDefault(); e.stopPropagation();
       selectNudge({ kind: "blk", id, el: ov });
       const pr = panelEl.getBoundingClientRect(), r = { ...freeLayout[id] };
-      r.x = $(id).offsetLeft / pr.width; r.y = $(id).offsetTop / pr.height;
-      if ($(id).style.width === "fit-content") r.w = Math.min(1, $(id).offsetWidth / pr.width);
-      if (!r.h && hRes) r.h = $(id).offsetHeight / pr.height;
+      r.x = $(id).offsetLeft * Z($(id)) / pr.width; r.y = $(id).offsetTop * Z($(id)) / pr.height;
+      if ($(id).style.width === "fit-content") r.w = Math.min(1, $(id).offsetWidth * Z($(id)) / pr.width);
+      if (!r.h && hRes) r.h = $(id).offsetHeight * Z($(id)) / pr.height;
       bringFront(id, r);
-      arrSt = { id, hRes, c: e.target.dataset?.c || "", sx: e.clientX, sy: e.clientY, r, aw: pr.width, ah: pr.height, h0: $(id).offsetHeight / pr.height };
+      arrSt = { id, hRes, c: e.target.dataset?.c || "", sx: e.clientX, sy: e.clientY, r, aw: pr.width, ah: pr.height, h0: $(id).offsetHeight * Z($(id)) / pr.height };
     });
   }
   // ein schwebendes × für das Fenster unter der Maus (nicht in den Blöcken selbst: Protokoll/Antworten zählen ihre Kinder, Inhalt scrollt)
@@ -171,7 +184,7 @@
     const L = st.lines, x0 = pr.left + st.r.x * st.aw, y0 = pr.top + st.r.y * st.ah, w0 = st.r.w * st.aw, h0 = (st.r.h || st.h0) * st.ah;
     let gx = null, gy = null;
     if (!c) {
-      const w = el.offsetWidth, h = el.offsetHeight;
+      const w = el.offsetWidth * Z(el), h = el.offsetHeight * Z(el);
       let x = x0 + (e.clientX - st.sx), y = y0 + (e.clientY - st.sy);
       if (!free) { const sx = snapEdge(x, w, L.xs), sy = snapEdge(y, h, L.ys); if (sx) { x = sx.v; gx = sx.g; } else x = grid(x, pr.left); if (sy) { y = sy.v; gy = sy.g; } else y = grid(y, pr.top); }
       r.x = (x - pr.left) / st.aw; r.y = (y - pr.top) / st.ah;
@@ -213,11 +226,11 @@
     const begin = (e, c) => {
       if (!freeLayout) { freeLayout = captureLayout(); applyLayout(); }
       const pr = panelEl.getBoundingClientRect(), r = { ...freeLayout[id] };
-      r.x = el.offsetLeft / pr.width; r.y = el.offsetTop / pr.height; // dort, wo es gerade zu sehen ist
-      if (!r.h && hRes) r.h = el.offsetHeight / pr.height;
+      r.x = el.offsetLeft * Z(el) / pr.width; r.y = el.offsetTop * Z(el) / pr.height; // dort, wo es gerade zu sehen ist
+      if (!r.h && hRes) r.h = el.offsetHeight * Z(el) / pr.height;
       selectNudge({ kind: "blk", id, el });
       bringFront(id, r);
-      arrSt = { id, hRes, c, sx: e.clientX, sy: e.clientY, r, aw: pr.width, ah: pr.height, h0: el.offsetHeight / pr.height, direct: el };
+      arrSt = { id, hRes, c, sx: e.clientX, sy: e.clientY, r, aw: pr.width, ah: pr.height, h0: el.offsetHeight * Z(el) / pr.height, direct: el };
       el.classList.add("grabbed");
     };
     el.addEventListener("pointerdown", (e) => {
