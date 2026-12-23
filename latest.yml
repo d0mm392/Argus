@@ -1,17 +1,13 @@
-version: 0.63.0
+version: 0.63.1
 files:
-  - url: Argus-Setup-0.63.0.exe
-    sha512: 9ezQJ3VPy5d47qPXt2QNeebSzofSDUKKelEpHLYERgzcR2ActGxuGPPkzBk+HMb83YV9YWuYNWZXTeEIo8xUBA==
-    size: 93267170
-path: Argus-Setup-0.63.0.exe
-sha512: 9ezQJ3VPy5d47qPXt2QNeebSzofSDUKKelEpHLYERgzcR2ActGxuGPPkzBk+HMb83YV9YWuYNWZXTeEIo8xUBA==
-releaseDate: '2026-12-23T19:19:37.570Z'
-releaseName: "Argus 0.63.0 – Wirklich schlank"
+  - url: Argus-Setup-0.63.1.exe
+    sha512: 6AswbaCvf+C+6929mq2nSuYMeTzsA6dekAWnAm3YRIvj3Bqk1gp98SHcbVJ0kW2ED1RUMZLK9YSO54cITymsEg==
+    size: 93267486
+path: Argus-Setup-0.63.1.exe
+sha512: 6AswbaCvf+C+6929mq2nSuYMeTzsA6dekAWnAm3YRIvj3Bqk1gp98SHcbVJ0kW2ED1RUMZLK9YSO54cITymsEg==
+releaseDate: '2026-12-23T19:33:26.088Z'
+releaseName: "Argus 0.63.1 – Umrandung wählbar"
 releaseNotes: |
-  # Argus 0.63.0 – Wirklich schlank
+  # Argus 0.63.1 – Umrandung wählbar
   
-  - Alles, was seit 0.61 nur abgeschaltet war, ist jetzt komplett gelöscht: KI (Claude, Ollama, Strata, weitere Anbieter), Stimme und Spracherkennung, Mining und Foreman, Portal, Trading, Smart Home (ioBroker), Tagesbriefing, Miner-Report und Selbstverbesserung. Rund 90 KB weniger Hauptprogramm, vier Pakete weniger (Anthropic-SDK, Vosk, socket.io, tar).
-  - Der Konnektor „argus“ in der Claude-Desktop-App bietet nur noch Gedächtnis und Dateien an. Nach dem Update die Claude-App einmal neu starten.
-  - Startanimation: das Auge schaut sich einmal nach links und rechts um und blinzelt, bevor Argus einblendet.
-  - Das kleine Wiederherstellen-Fenster nach dem Ausblenden zeigt statt der Kugel das Argus-Auge, das sich ab und zu umschaut und blinzelt.
-  - Fenster größer oder kleiner ziehen skaliert alle Blöcke wie ein Zoom: Anordnung bleibt, Inhalt wird mit größer oder kleiner, nichts wird mehr abgeschnitten.
+  - Rechtsklick auf die Steam- oder Discord-Liste: neue Schalter „Umrandung Steam-Liste“ und „Umrandung Discord-Liste“. Standard bleibt ohne Umrandung; die Wahl gilt je Seite.
