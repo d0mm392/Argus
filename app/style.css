@@ -1169,3 +1169,6 @@ body.slim .fgrip::after { opacity: 0; transition: opacity 0.15s; } body.slim .fg
 #auftakt .lade.an { opacity: 1; } #auftakt .lade i { display: block; width: 40%; height: 100%; background: #2997FF; animation: ladelauf 1.1s ease-in-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) { #auftakt .lade i { animation: none; width: 100%; } }
 @keyframes ladelauf { from { transform: translateX(-20%); } to { transform: translateX(170%); } }
+/* 0.62.1: Freundeslisten ohne Umrandung, verschmelzen mit dem Hintergrund (Rand nur beim Darüberfahren angedeutet) */
+body.slim .friends { border-color: transparent !important; box-shadow: none !important; background: transparent !important; backdrop-filter: none !important; }
+body.slim .friends:hover { border-color: color-mix(in srgb, var(--ink) 10%, transparent) !important; }
