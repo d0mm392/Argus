@@ -1,0 +1,4 @@
+{ "status": "PASS", "version": "0.63.2", "source": "1cb45dc28552aa0d0f254f6a7ca21d13653151e7", "manifestFiles": 1191, "installerSHA256": "b718a209c4e4c12dcfb287bc30fc6ea1215de194d340bba91123e985f248ef25", "channel": "updates", "sourceArchiveSHA256": "bdb2cef0c2ecb6a0936bb23e1982458bdce5d4b402e094bb7595e0127fc3164b",
+  "builtOn": "Linux (electron-builder 25.1.8 + wine), Discord-Helfer unverändert aus 0.59.3",
+  "tests": { "windowAlpha": "PASS 3/3", "ui": "PASS 60/60", "settings": "PASS", "menus": "PASS", "designs": "PASS" },
+  "notTested": "Keine Windows-VM-Prüfung." }

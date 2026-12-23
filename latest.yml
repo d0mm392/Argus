@@ -1,13 +1,14 @@
-version: 0.63.1
+version: 0.63.2
 files:
-  - url: Argus-Setup-0.63.1.exe
-    sha512: 6AswbaCvf+C+6929mq2nSuYMeTzsA6dekAWnAm3YRIvj3Bqk1gp98SHcbVJ0kW2ED1RUMZLK9YSO54cITymsEg==
-    size: 93267486
-path: Argus-Setup-0.63.1.exe
-sha512: 6AswbaCvf+C+6929mq2nSuYMeTzsA6dekAWnAm3YRIvj3Bqk1gp98SHcbVJ0kW2ED1RUMZLK9YSO54cITymsEg==
-releaseDate: '2026-12-23T19:33:26.088Z'
-releaseName: "Argus 0.63.1 – Umrandung wählbar"
+  - url: Argus-Setup-0.63.2.exe
+    sha512: 74GZyMc5JhDzDetYAiODM6/7u3X0mcl6110MxrZXLaSDGPV1YvsyTvYAMiZBcvQQkhiKCtKQ0qnUSc1jn438Qg==
+    size: 93268090
+path: Argus-Setup-0.63.2.exe
+sha512: 74GZyMc5JhDzDetYAiODM6/7u3X0mcl6110MxrZXLaSDGPV1YvsyTvYAMiZBcvQQkhiKCtKQ0qnUSc1jn438Qg==
+releaseDate: '2026-12-23T19:44:15.955Z'
+releaseName: "Argus 0.63.2 – Fenster-Deckkraft in Prozent"
 releaseNotes: |
-  # Argus 0.63.1 – Umrandung wählbar
+  # Argus 0.63.2 – Fenster-Deckkraft in Prozent
   
-  - Rechtsklick auf die Steam- oder Discord-Liste: neue Schalter „Umrandung Steam-Liste“ und „Umrandung Discord-Liste“. Standard bleibt ohne Umrandung; die Wahl gilt je Seite.
+  - Einstellungen › Aussehen › Transparenz: neuer Regler „Deckkraft der Fenster“ (0 bis 100 %, in 5-%-Schritten) für alle Fenster im Panel. 100 % = deckend, 0 % = ganz durchsichtig; Text und Werte bleiben voll sichtbar. „Standard“ setzt zurück. Gilt je Seite.
+  - Rechtsklick auf ein Fenster › Hintergrund: wieder in 10-%-Schritten, dazu „Wie alle Fenster“. Ein eigener Wert für ein Fenster gewinnt gegen den Regler.
