@@ -89,3 +89,6 @@ Dokumentversion: 1.4 · gilt ab Argus 0.58.24
 - **R-MCP-1 (neu)** Der Konnektor „argus“ bietet nur Gedächtnis und Dateien. Test: tests/unit.test.js.
 - **R-ZOOM-1** Fenster kleiner/größer ziehen zoomt die angeordneten Blöcke (Bezug freeLayout._ref), nichts ragt aus dem Panel. Test: tests/zoom-layout.test.js.
 - **R-EYE-1** Startanimation und Wiederherstellen-Knopf zeigen das Auge; es schaut sich um und blinzelt.
+
+## 0.63.1 – Umrandung wählbar
+- **R-FR-RAND-1** Steam- und Discord-Liste lassen sich per Rechtsklick einzeln umranden; gespeichert je Seite in pageLooks[Seite].frRand. Test: tests/friends-border.test.js.

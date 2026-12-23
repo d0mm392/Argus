@@ -415,7 +415,10 @@
   // Regeln: Änderung speichert sofort für die aktuelle Seite; beim Seitenwechsel wird die Optik der Zielseite eingesetzt; eine Seite ohne Eintrag übernimmt einmal den aktuellen Stand und ist danach unabhängig.
   let pageLooks = {}, applyingLook = false, pageLookTimer = 0;
   const copyJ = (o) => JSON.parse(JSON.stringify(o ?? {}));
-  const pageLookNow = () => ({ ball: ballLook(), win: copyJ(window.winStyleGet?.()), looks: copyJ(window.looksGet?.()), design: window.designGet?.() });
+  // 0.63.1 (Domi 23.12.): Umrandung der Steam- und der Discord-Liste per Rechtsklick, je Seite
+  let frRand = { steam: false, discord: false };
+  const applyFrRand = () => { document.body.classList.toggle("fr-rand-steam", !!frRand.steam); document.body.classList.toggle("fr-rand-dc", !!frRand.discord); };
+  const pageLookNow = () => ({ ball: ballLook(), win: copyJ(window.winStyleGet?.()), looks: copyJ(window.looksGet?.()), design: window.designGet?.(), frRand: { ...frRand } });
   function savePageLookNow() { clearTimeout(pageLookTimer); if (applyingLook) return; pageLooks[page] = pageLookNow(); window.argus.setConfig({ pageLooks }); }
   const savePageLookSoon = () => { if (applyingLook) return; clearTimeout(pageLookTimer); pageLookTimer = setTimeout(savePageLookNow, 250); };
   window.onPageStyle = savePageLookSoon;
@@ -423,7 +426,7 @@
   function loadPageLook(n) {
     const pl = pageLooks[n]; if (!pl) { pageLooks[n] = pageLookNow(); return; }
     applyingLook = true;
-    try { if (pl.ball) applyBallLook(pl.ball); window.winStyleSet?.(pl.win || {}); window.looksSet?.(pl.looks || {}); if (pl.design) window.designSet?.(pl.design); } finally { applyingLook = false; }
+    try { if (pl.ball) applyBallLook(pl.ball); window.winStyleSet?.(pl.win || {}); window.looksSet?.(pl.looks || {}); if (pl.design) window.designSet?.(pl.design); frRand = { steam: !!pl.frRand?.steam, discord: !!pl.frRand?.discord }; applyFrRand(); } finally { applyingLook = false; }
   }
   // Einmal nach dem Start: jede Seite bekommt ihren eigenen Eintrag (bisheriger Stand, bei vorhandener Seiten-Optik diese); die aktuelle Seite setzt ihren gespeicherten Stand ein
   function seedPageLooks() {
@@ -577,7 +580,7 @@
     const cfg = await window.argus.getConfig().catch(() => ({}));
     const ed = e.target.closest?.("textarea, [contenteditable], input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])");
     const opts = { shapes: SHAPES, shape, hue: theme.hue, regions: theme.regions, rim: shapeRim, flat: flat2d, glow: glowK, spin: spinK, flash: flashK, labels: $("setBallLabels").value, bshape: $("setBtnShape").value, blook: $("setBtnLook").value, bshapes: B_SHAPES, blooks: B_LOOKS, pulse: pulseStyle, nodeStyle, aura: auraMode, breath: breathOn, structK: Math.round(structK * 100), nodeK: Math.round(nodeK * 100), edgeK, look3dK: Math.round(look3dK * 100), dens: densK, ringStyles: RING_STYLES, ringStyle: viz.ringStyle || "form", ringSize: scales.rings || 1, ringMono: !!viz.ringMono, tiltX: gTiltX, tiltY: gTiltY };
-    window.argus.ctxMenu?.({ target, opts, vars, buttons: WIDGET_ROWS.filter(([k]) => pageBtn(k)).map(([k, l]) => [k, l, widgets[k]?.on !== false, btnAvail(k)]), hfans: (widgets.fans?.on === false ? (sys.fans || []) : (sys.fans || []).filter((f) => !visFans().slice(0, 12).includes(f))).map((f) => f.name), flags: { ballCovered: !!window.orbCovered?.(), ball: ballOn, status: statusOn, ai: widgets.ai?.on !== false, strata: widgets.strata?.on !== false, steam: !!cfg.steamOn, discord: !!cfg.discordOn, friends: widgets.friends?.on !== false, mini: miniMore, hole: !!cfg.holeOn, trading: page === "Trading", undo: typeof undoStack !== "undefined" ? undoStack.length : 0, pageList: ["Start", ...(miningOn && pagesOn ? ["Mining"] : []), ...(gamingOn ? ["Gaming"] : []), ...(tradeCfg.on ? ["Trading"] : []), ...customPages], page, custom: isCustom(page) }, edit: !!ed, sel: !!String(getSelection() || "").trim(), arrange: document.body.classList.contains("arrange"), profs: profNames().slice(0, 10), hidden: [...hiddenSet].filter((id) => BLOCK_NAMES[id] && pageHas(id)).map((id) => [id, BLOCK_NAMES[id]]), media: !mediaOn });
+    window.argus.ctxMenu?.({ target, opts, vars, buttons: WIDGET_ROWS.filter(([k]) => pageBtn(k)).map(([k, l]) => [k, l, widgets[k]?.on !== false, btnAvail(k)]), hfans: (widgets.fans?.on === false ? (sys.fans || []) : (sys.fans || []).filter((f) => !visFans().slice(0, 12).includes(f))).map((f) => f.name), flags: { ballCovered: !!window.orbCovered?.(), ball: ballOn, status: statusOn, ai: widgets.ai?.on !== false, strata: widgets.strata?.on !== false, steam: !!cfg.steamOn, discord: !!cfg.discordOn, friends: widgets.friends?.on !== false, randSteam: !!frRand.steam, randDiscord: !!frRand.discord, mini: miniMore, hole: !!cfg.holeOn, trading: page === "Trading", undo: typeof undoStack !== "undefined" ? undoStack.length : 0, pageList: ["Start", ...(miningOn && pagesOn ? ["Mining"] : []), ...(gamingOn ? ["Gaming"] : []), ...(tradeCfg.on ? ["Trading"] : []), ...customPages], page, custom: isCustom(page) }, edit: !!ed, sel: !!String(getSelection() || "").trim(), arrange: document.body.classList.contains("arrange"), profs: profNames().slice(0, 10), hidden: [...hiddenSet].filter((id) => BLOCK_NAMES[id] && pageHas(id)).map((id) => [id, BLOCK_NAMES[id]]), media: !mediaOn });
   });
   // Gibt es für diese Anzeige gerade Messwerte? Argus erkennt das selbst aus den Live-Daten (Sensor fehlt = nicht anbieten)
   function btnAvail(k) {
@@ -607,6 +610,7 @@
         window.argus.getConfig().then((c) => { const nv = c[k] === false; box.checked = nv; window.argus.setConfig({ [k]: nv }); friendsCfg[k] = nv; friendsSig = ""; if (nv && widgets.friends?.on === false) setFriendsOn(true); try { buildFriends(); placeFriends(); } catch {} });
       }
       else if (v === "friends") setFriendsOn(widgets.friends?.on === false);
+      else if (v === "rand-steam" || v === "rand-discord") { const k = v.slice(5); frRand = { ...frRand, [k]: !frRand[k] }; applyFrRand(); savePageLookNow(); }
     }
     else if (a === "setw" && v && typeof v.k === "string") { const nv = v.flip ? widgets[v.k]?.on === false : !!v.on; if (v.k === "fans" && nv && hiddenFans.length) { hiddenFans = []; window.argus.setConfig({ hiddenFans }); } hideWidget(v.k, nv); } // flip: vom aktuellen Stand umschalten (das Menü bleibt offen, sein Häkchen kann veraltet sein)
     else if (a === "hidetemp") { const t = temps.find((x) => x.key === v); if (t && /^fan\d$/.test(t.key)) { const nm = fanOf(+t.key.slice(3))?.name; if (nm) { hiddenFans = [...hiddenFans, nm]; window.argus.setConfig({ hiddenFans }); } } else if (t) { widgets[t.w] = { ...widgets[t.w], on: false }; window.argus.setConfig({ widgets: { [t.w]: widgets[t.w] } }); try { buildWidgetRows(); } catch {} } }
