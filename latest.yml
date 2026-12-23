@@ -1,16 +1,16 @@
-version: 0.62.0
+version: 0.62.1
 files:
-  - url: Argus-Setup-0.62.0.exe
-    sha512: 8Ja7MTJ/9pEeoth2j3FWF0KqnSco0gTg1cmcde9u0YXzU64INnCmc7hst/SJKFYPmHVea7HcLoRpKsQ+aV+3vg==
-    size: 98586910
-path: Argus-Setup-0.62.0.exe
-sha512: 8Ja7MTJ/9pEeoth2j3FWF0KqnSco0gTg1cmcde9u0YXzU64INnCmc7hst/SJKFYPmHVea7HcLoRpKsQ+aV+3vg==
-releaseDate: '2026-12-23T18:43:30.998Z'
-releaseName: "Argus 0.62.0 – Startanimation"
+  - url: Argus-Setup-0.62.1.exe
+    sha512: cMMNRxPoCQ3sf8p+WYB9APqv6zyztdvrZ0PHNnRSPhcVjjLZXDEBNLJsl4ASW5YZZUb2ATgJJjUbDSUa7yszLw==
+    size: 98649000
+path: Argus-Setup-0.62.1.exe
+sha512: cMMNRxPoCQ3sf8p+WYB9APqv6zyztdvrZ0PHNnRSPhcVjjLZXDEBNLJsl4ASW5YZZUb2ATgJJjUbDSUa7yszLw==
+releaseDate: '2026-12-23T18:53:26.508Z'
+releaseName: "Argus 0.62.1 – Eigenes Zeichen"
 releaseNotes: |
-  # Argus 0.62.0 – Startanimation
+  # Argus 0.62.1 – Eigenes Zeichen
   
-  - Neue Startanimation nach deiner Vorlage: Lichtteilchen sammeln sich, mit dem Herzschlag aus dem Startklang erscheint das Argus-Zeichen, dann der Schriftzug ARGUS, danach blendet Argus weich ein. Dauert etwa 3 Sekunden, ein Klick oder eine Taste überspringt sie.
-  - Läuft einmal pro Programmstart, sobald das große Fenster offen ist.
-  - Einstellungen › Allgemein › Start und Fenster: „Startanimation“ und „Startklang“ einzeln abschaltbar. Beim Einschalten spielt sie zur Probe ab.
-  - Bei „Animationen reduzieren“ nur ein kurzes Einblenden.
+  - Neues Argus-Zeichen in der Startanimation: das wachsame Auge (Argus, der Allsehende) mit der Kugel als Iris, im selben Stil wie deine Vorlage (dunkles Rundquadrat, Metall und Blau).
+  - Startklang komplett entfernt, auch die Einstellung dazu.
+  - Die Animation dauert rund 2 Sekunden länger (etwa 5 Sekunden), Zeichen und Schriftzug bauen sich langsamer auf.
+  - Freundeslisten ohne Umrandung und ohne Hintergrundfläche, sie verschmelzen mit dem Hintergrund.
