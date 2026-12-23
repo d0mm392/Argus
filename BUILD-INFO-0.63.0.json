@@ -1,0 +1,4 @@
+{ "status": "PASS", "version": "0.63.0", "source": "e648cabf79152093fec933ecbbd8d562832bcc1a", "manifestFiles": 1191, "installerSHA256": "5301b1101ca65cd5802b50fa3bbd4a9f97fe1956232a9cc3ba16c42a5518ab08", "channel": "updates", "sourceArchiveSHA256": "b9fe703bc856a6d00a0b1e4f2dd958de0c67c4f3135267b4653ec1e9d9a47db9",
+  "builtOn": "Linux (electron-builder 25.1.8 + wine), Discord-Helfer unverändert aus 0.59.3",
+  "tests": { "npmTest": "PASS (Unit 34/34, UI 60/60, eco, settings, designs, friends-setup-hint, youtube-crash, zoom-layout 4/4)", "extra": "youtube-mode, menus, notes-layout PASS; Augen-Animation per Screenshots geprüft" },
+  "notTested": "Keine Windows-VM-Prüfung." }
